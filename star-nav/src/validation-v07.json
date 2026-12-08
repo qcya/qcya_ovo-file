@@ -1,0 +1,105 @@
+{
+  "passed": true,
+  "routes": 8,
+  "directionSamples": 12592,
+  "minDirectionCosine": 0.9999999999991566,
+  "minJoinDirectionCosine": 0.9999999999999994,
+  "maxJoinGapKm": 0,
+  "reports": [
+    {
+      "from": "earth",
+      "to": "proxb",
+      "stages": 11,
+      "minDirectionCosine": 0.9999999999999457,
+      "minHeightKm": -2.810338628478348e-10
+    },
+    {
+      "from": "proxb",
+      "to": "earth",
+      "stages": 11,
+      "minDirectionCosine": 0.9999999999999462,
+      "minHeightKm": -2.810338628478348e-10
+    },
+    {
+      "from": "earth",
+      "to": "moon",
+      "stages": 9,
+      "minDirectionCosine": 0.9999999999999033,
+      "minHeightKm": -2.764863893389702e-10
+    },
+    {
+      "from": "moon",
+      "to": "earth",
+      "stages": 9,
+      "minDirectionCosine": 0.999999999999972,
+      "minHeightKm": -2.764863893389702e-10
+    },
+    {
+      "from": "proxb",
+      "to": "blue",
+      "stages": 15,
+      "minDirectionCosine": 0.9999999999999909,
+      "minHeightKm": -2.937667886726558e-10
+    },
+    {
+      "from": "blue",
+      "to": "proxb",
+      "stages": 15,
+      "minDirectionCosine": 0.9999999999999988,
+      "minHeightKm": -2.937667886726558e-10
+    },
+    {
+      "from": "jupiter",
+      "to": "europa",
+      "stages": 9,
+      "minDirectionCosine": 0.9999999999992149,
+      "minHeightKm": -3.0122464522719383e-09
+    },
+    {
+      "from": "europa",
+      "to": "jupiter",
+      "stages": 9,
+      "minDirectionCosine": 0.9999999999991566,
+      "minHeightKm": -3.0122464522719383e-09
+    }
+  ],
+  "additionalCoverage": {
+    "earthToAllAndReturn": 118,
+    "planningErrors": 0
+  },
+  "generation": {
+    "rockMs": 1010,
+    "gasMs": 714,
+    "width": 1024,
+    "height": 512,
+    "deterministicProfilesTested": 8
+  },
+  "browser": {
+    "webgl": "unavailable in QA browser",
+    "canvas": "Observed surface, orbit, escape, route selection and cached target state. Heading/camera correction observed in live Canvas render.",
+    "voice": "QA browser has no Mandarin voice; subtitle and selection logic checked",
+    "onlineCatalog": "UI request failed with network/CORS message in QA browser; built-in catalogue remains available",
+    "headingAt22Seconds": {
+      "worldDot": 1.0000000000000002,
+      "screenDot": 0.9999999999999998,
+      "screenNoseYDeltaPx": -18.709073405602965
+    },
+    "headingAt46Seconds": {
+      "worldDot": 1.0000000000000002,
+      "screenDot": 0.9999999999999998,
+      "screenNoseYDeltaPx": -25.79500678082593
+    },
+    "finalPreviewRecheck": "Blocked by browser URL policy after final composition/terrain/small-body sizing changes. Will verify deployed page where possible."
+  },
+  "rendererFinalChanges": {
+    "fixedShipHalfLengthKm": 0.065,
+    "fixedPortPhysicalScale": true,
+    "minimumNearCameraDistanceKm": 0.52,
+    "earthAt46Seconds": {
+      "shipCenterYPx": 273,
+      "planetCenterYPx": 589,
+      "viewportHeightPx": 936,
+      "evidence": "CPU projection, not final screenshot"
+    }
+  }
+}

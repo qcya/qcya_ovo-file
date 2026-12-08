@@ -1,0 +1,123 @@
+import { CAT } from './catalog-data.js';
+import { N } from './near-data.js';
+const AU=149597870.7,LY=9460730472580.8,C=299792.458,YR=31557600,DAY=86400;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*t*(10+t*(-15+6*t)),V=(a,b)=>a.map((x,i)=>x+b[i]),D=(a,b)=>a.map((x,i)=>x-b[i]),M=(a,s)=>a.map(x=>x*s),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),L=a=>Math.hypot(...a),U=a=>L(a)>1e-20?M(a,1/L(a)):[1,0,0],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mix=(a,b,u)=>V(M(a,1-u),M(b,u)),logmix=(a,b,u)=>Math.exp(lerp(Math.log(Math.max(a,1e-9)),Math.log(Math.max(b,1e-9)),u));
+const hash=s=>{let h=2166136261;for(let c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
+const sys=id=>CAT.systems.find(s=>s.id===id),body=id=>CAT.bodies.find(b=>b.id===id),gas=b=>['jupiter','saturn','icegas','neptune','gas'].includes(b.style),port=b=>gas(b)?'浮空港':'地表港';
+function pos(b){let th=(hash(b.id)%10000)/10000*2*Math.PI,inc=((hash(b.id+'i')%1000)/1000-.5)*.07;if(b.parent){return V(pos(body(b.parent)),[b.orbit*Math.cos(th),b.orbit*Math.sin(th),b.orbit*Math.sin(th)*inc])}return M([Math.cos(th),Math.sin(th),Math.sin(th)*inc],b.au*AU)}
+function boundary(s){return Math.max(120,...CAT.bodies.filter(b=>b.system===s.id).map(b=>b.au+30))*AU}
+const gates=[];function fixedGate(id,a,b,off){let s=sys(a),t=sys(b);if(!s||!t)return;let d=U(D(t.xyz,s.xyz)),z=U(cross(d,[.1,.2,1]));gates.push({id,a:V(s.xyz,V(M(d,.18),M(z,off))),b:V(t.xyz,V(M(d,-.18),M(z,off))),delay:3*DAY})}fixedGate('P-17','sol','trappist',.06);fixedGate('P-28','gj436','hd189',.08);fixedGate('P-39','lhs1140','55cnc',.05);fixedGate('P-46','proxima','ross128',.06);
+function shortest(a,b,use){let nodes=[{name:a.name,p:a.xyz},{name:b.name,p:b.xyz}];if(use)for(let g of gates){nodes.push({name:g.id+' 入口',p:g.a,g:g.id,delay:g.delay},{name:g.id+' 出口',p:g.b,g:g.id,delay:g.delay})}let n=nodes.length,dist=Array(n).fill(Infinity),prev=Array(n).fill(-1),seen=Array(n).fill(false);dist[0]=0;function cost(i,j){let x=nodes[i],y=nodes[j];return x.g&&x.g===y.g?x.delay:L(D(x.p,y.p))*YR/6+2*DAY}for(let k=0;k<n;k++){let i=-1;for(let j=0;j<n;j++)if(!seen[j]&&(i<0||dist[j]<dist[i]))i=j;if(i===1||i<0)break;seen[i]=true;for(let j=0;j<n;j++)if(!seen[j]&&j!==i){let v=dist[i]+cost(i,j);if(v<dist[j]){dist[j]=v;prev[j]=i}}}let ids=[];for(let i=1;i>=0;i=prev[i])ids.unshift(i);return ids.map(i=>nodes[i])}
+function arc(points){let s=[0];for(let i=1;i<points.length;i++)s.push(s.at(-1)+L(D(points[i],points[i-1])));return {points,s,len:s.at(-1)}}
+function bezPoint(ctrl,u){let q=ctrl.map(p=>p.slice());for(let j=q.length-1;j>0;j--)for(let k=0;k<j;k++)q[k]=mix(q[k],q[k+1],u);return q[0]}
+function bezDerivative(ctrl,u){return bezPoint(ctrl.slice(1).map((p,i)=>M(D(p,ctrl[i]),ctrl.length-1)),u)}
+function bez(a,b,c,d,count=240){return bezN([a,b,c,d],count)}
+function bezN(ctrl,count=400){const path=arc(Array.from({length:count+1},(_,i)=>bezPoint(ctrl,i/count)));path.ctrl=ctrl.map(p=>p.slice());return path}
+function segmentClear(a,b,o){let delta=D(b,a),f=clamp(dot(D(o.p,a),delta)/Math.max(dot(delta,delta),1e-18),0,1);return L(D(V(a,M(delta,f)),o.p))-o.r}
+function clearance(path,obstacles){let min=Infinity;for(let o of obstacles)for(let i=1;i<path.points.length;i++){let d=segmentClear(path.points[i-1],path.points[i],o);min=Math.min(min,d);if(d<0)return d}return min}
+function safeTransfer(st,a,b,t0,t1){let length=L(D(b,a)),q=length*.23,obstacles=[{p:[0,0,0],r:st.radius*1.015},...CAT.bodies.filter(x=>x.system===st.id).map(x=>({p:pos(x),r:x.radius*1.002}))],p=bez(a,V(a,M(t0,q)),D(b,M(t1,q)),b,240);if(clearance(p,obstacles)>=0)return p;let d=U(D(b,a)),frame=dirFrame(d);for(let f of [.18,.4,.85,1.5,3])for(let e of [frame[1],M(frame[1],-1),frame[2],M(frame[2],-1)]){let lift=M(e,Math.max(length*f,st.radius*2)),ctrl=[a,V(a,M(t0,q)),V(mix(a,b,.32),lift),V(mix(a,b,.68),lift),D(b,M(t1,q)),b];let path=bezN(ctrl,400);if(clearance(path,obstacles)>=0)return path}return null}
+function dirFrame(d){d=U(d);let y=U(cross(Math.abs(d[2])>.97?[0,1,0]:[0,0,1],d));return [d,y,U(cross(d,y))]}
+function rot(p,f){return V(V(M(f[0],p[0]),M(f[1],p[1])),M(f[2],p[2]))}
+function near(b,dir,arr=false){
+ const scale=b.radius/N.R,ts=Math.sqrt(scale**3*N.mass/Math.max(b.mass,1e-15)),center=pos(b);
+ const space=Math.min(...CAT.bodies.filter(q=>q.system===b.system&&q.id!==b.id).map(q=>L(D(pos(q),center))-q.radius),L(center)-sys(b.system).radius);
+ const maxR=Math.max(b.radius*1.23,Math.min(b.radius*16.12,b.radius+Math.max(0,space-b.radius)*.22));
+ let endIndex=N.rows.findIndex(r=>r[0]>N.events[2]&&L(r.slice(1,4))*scale>=maxR);if(endIndex<0)endIndex=N.rows.length-1;
+ const sample=N.rows.slice(0,endIndex+1),last=sample.at(-1);
+ // Every named body has one stable port and orbital plane. A new destination
+ // cannot rotate its terrain, move the launch site, or move arrival to the
+ // antipode. System transfers bend to this fixed escape/capture tangent.
+ const yaw=hash('port-heading:'+b.id)/4294967296*Math.PI*2;
+ const inclination=(hash('port-plane:'+b.id)/4294967296-.5)*Math.PI*.6;
+ const fixedDirection=[Math.cos(yaw)*Math.cos(inclination),Math.sin(yaw)*Math.cos(inclination),Math.sin(inclination)];
+ const frame=dirFrame(fixedDirection),theta=Math.atan2(last[5],last[4]),sign=arr?-1:1;
+ const rows=sample.map(r=>{
+  const q=[r[1]*Math.cos(theta)+r[2]*Math.sin(theta),-r[1]*Math.sin(theta)+r[2]*Math.cos(theta),r[3]];
+  const v=[r[4]*Math.cos(theta)+r[5]*Math.sin(theta),-r[4]*Math.sin(theta)+r[5]*Math.cos(theta),r[6]];
+  const relative=rot(M(q,scale),frame),derivative=rot(M(v,scale/ts),frame),vel=M(derivative,sign);
+  // Arrival traverses the same positions in reverse template time. vel always
+  // means physical flight velocity; dRelativeDt means increasing template time.
+  return {p:V(center,relative),relative,t:r[0]*ts,k:r[7]*scale,v:L(vel),vel,dRelativeDt:derivative};
+ });
+ let cum=0;for(let i=0;i<rows.length;i++){if(i)cum+=L(D(rows[i].relative,rows[i-1].relative));rows[i].arc=cum}
+ const cuts=[0,...N.events.slice(0,3).map(t=>t*ts),rows.at(-1).t];
+ return {body:b,arr,rows,cuts,scale,ts,center,frame,portPosition:rows[0].p,portRelative:rows[0].relative,exitDirection:U(rows.at(-1).vel)};
+}
+function interp(arr,key,t){let lo=0,hi=arr.length-1;while(hi-lo>1){let m=(lo+hi)>>1;if(arr[m][key]<=t)lo=m;else hi=m}return [arr[lo],arr[hi],clamp((t-arr[lo][key])/Math.max(arr[hi][key]-arr[lo][key],1e-20),0,1)]}
+function sampleArc(a,x){let lo=0,hi=a.s.length-1;while(hi-lo>1){let m=(lo+hi)>>1;if(a.s[m]<=x)lo=m;else hi=m}let u=clamp((x-a.s[lo])/Math.max(a.s[hi]-a.s[lo],1e-18),0,1);if(a.ctrl){let t=(lo+u)/(a.points.length-1);return{p:bezPoint(a.ctrl,t),dir:U(bezDerivative(a.ctrl,t))}}return {p:mix(a.points[lo],a.points[hi],u),dir:U(D(a.points[hi],a.points[lo]))}}
+
+// Cubic Hermite interpolation makes rendered positions and nose direction use
+// the same continuous curve. Small body-relative coordinates preserve precision
+// from a few metres above the port even in a distant stellar-system frame.
+function sampleNear(rows,t,arr=false){
+ const [a,b,u]=interp(rows,'t',t),h=b.t-a.t,u2=u*u,u3=u2*u;
+ const ap=a.relative,bp=b.relative,av=a.dRelativeDt,bv=b.dRelativeDt;
+ const relative=V(V(M(ap,2*u3-3*u2+1),M(av,(u3-2*u2+u)*h)),V(M(bp,-2*u3+3*u2),M(bv,(u3-u2)*h)));
+ const derivative=M(V(V(M(ap,6*u2-6*u),M(av,(3*u2-4*u+1)*h)),V(M(bp,-6*u2+6*u),M(bv,(3*u2-2*u)*h))),1/h);
+ const velocity=M(derivative,arr?-1:1),fallback=M(D(bp,ap),arr?-1:1);
+ return {relative,velocity,dir:U(L(velocity)>1e-12?velocity:fallback),v:L(velocity),k:logmix(a.k,b.k,u),arc:lerp(a.arc,b.arc,u)};
+}
+// Finite acceleration in route coordinate; max effective speed for warp is fictional.
+function motion(len,v0,v1,vmax,acc){v0=Math.max(0,v0);v1=Math.max(0,v1);if(len<1e-8)return{duration:0,state:()=>({s:0,v:0})};let peak=Math.min(vmax,Math.sqrt(Math.max(0,acc*len+(v0*v0+v1*v1)/2)));peak=Math.max(peak,v0,v1);let up=(peak-v0)/acc,down=(peak-v1)/acc,a=(v0+peak)*up/2,b=(v1+peak)*down/2;if(a+b>len*(1+1e-8)){let t=2*len/Math.max(v0+v1,.00001);return{duration:t,state:x=>({s:len*clamp(x/t,0,1),v:lerp(v0,v1,clamp(x/t,0,1))})}}let mid=Math.max(0,(len-a-b)/Math.max(peak,1e-12)),duration=up+mid+down;return{duration,state:t=>{t=clamp(t,0,duration);if(t<up)return{s:v0*t+.5*acc*t*t,v:v0+acc*t};if(t<up+mid)return{s:a+peak*(t-up),v:peak};let z=t-up-mid;return{s:clamp(a+peak*mid+peak*z-.5*acc*z*z,0,len),v:Math.max(v1,peak-acc*z)}}}}
+function build(a,b,use=true){if(a.id===b.id)throw Error('请选择不同的出发地和目的地');const A=sys(a.system),B=sys(b.system),same=A.id===B.id,pa=pos(a),pb=pos(b);let route=same?[]:shortest(A,B,use),stages=[],elapsed=0,dist=0,vid=0;function push(s){s.t0=elapsed;s.d0=dist;s.v0=vid;elapsed+=s.duration;dist+=s.length;vid+=s.preview;s.t1=elapsed;s.d1=dist;s.v1=vid;stages.push(s)}
+ let outDir,inDir,da,db,ctrlA,ctrlB,exit,entry;
+ if(same){let delta=D(pb,pa),dir=U(delta),lift=U(cross(dir,[0,1,.1]));if(L(cross(dir,[0,1,.1]))<.1)lift=[0,0,1];let q=L(delta)*.27;ctrlA=V(V(pa,M(dir,q)),M(lift,q*.7));ctrlB=V(V(pb,M(dir,-q)),M(lift,q*.7));outDir=U(D(ctrlA,pa));inDir=U(D(pb,ctrlB));}
+ else{da=U(D(route[1].p,route[0].p));db=U(D(route.at(-1).p,route.at(-2).p));exit=M(da,boundary(A));entry=M(db,-boundary(B));let delta=D(exit,pa),q=L(delta)*.25;outDir=U(V(delta,[0,0,q*.7]));inDir=U(V(D(pb,entry),[0,0,-L(D(pb,entry))*.18]));}
+ const dep=near(a,outDir),arr=near(b,inDir,true),nr=dep.rows,ar=arr.rows;
+ outDir=dep.exitDirection;inDir=arr.exitDirection;
+ function nearStages(track,bb,arrival){let rs=track.rows,c=track.cuts.slice(),names=arrival?['引力区接近','轨道捕获制动','停泊轨道','下降着陆']:['地表起飞','进入停泊轨道','轨道逃逸加速','开放逃逸轨迹'];if(arrival)c.reverse();for(let i=0;i<4;i++){let t0=c[i],t1=c[i+1],lo=Math.min(t0,t1),hi=Math.max(t0,t1),p=[...rs.filter(r=>r.t>=lo-1e-5&&r.t<=hi+1e-5)];if(p.length<2)p=[rs[0],rs.at(-1)];if(arrival)p.reverse();let path=arc(p.map(r=>r.p));push({nearArc0:p[0].arc,track,phaseIndex:i,kind:'near',body:bb,system:sys(bb.system),arr:arrival,rows:rs,nearStart:t0,nearEnd:t1,path,length:path.len,duration:Math.abs(t1-t0),preview:(arrival?[12,10,12,22]:[22,12,10,12])[i],title:((i===0&&!arrival&&gas(bb))?'浮空港离港':(i===3&&arrival&&gas(bb))?'浮空港降落':names[i]),mode:'聚变推进',target:arrival&&i===3?bb.name+port(bb):names[i],voice:arrival?`正在执行${bb.name}${names[i]}，请保持预定轨迹。`:`${bb.name}，${names[i]}。曲率引擎保持锁止。`})}}
+ function transfer(s,from,to,tan0,tan1,v0,v1,title,body0,body1,zoom0,zoom1){let p=safeTransfer(s,from,to,tan0,tan1);if(!p)throw Error('当前星表相位无法生成安全转移路线，请换用其他航点。');let mot=motion(p.len,v0,v1,.02*C,.009);push({kind:'system',system:s,path:p,motion:mot,duration:mot.duration,length:p.len,preview:same?28:12,title,mode:'反物质推进',target:body1?body1.name+' 接近区':'曲率准入边界',voice:`${title}，保持规划转移航线。曲率引擎锁止。`,body0,body1,zoom0,zoom1})}
+ nearStages(dep,a,false);
+ const p0=nr.at(-1).p,p1=ar.at(-1).p,v0=nr.at(-1).v,v1=ar.at(-1).v,k0=nr.at(-1).k,k1=ar.at(-1).k;
+ if(same){transfer(A,p0,p1,outDir,inDir,v0,v1,'恒星系内转移',a,b,k0,k1)}else{
+ transfer(A,p0,exit,outDir,da,v0,.02*C,'恒星系出港',a,null,k0,boundary(A)/420);
+ for(let i=0;i<route.length-1;i++){let x=route[i],y=route[i+1];if(x.g&&x.g===y.g){push({kind:'jump',from:x.p,to:y.p,length:0,duration:x.delay,preview:7,title:x.g+' 虫洞穿越',mode:'虫洞接驳',target:y.name,voice:`已进入${x.g}虫洞。正在切换出口参考系。`});continue}
+ let p= i===0?V(x.p,M(exit,1/LY)):x.p,q=i===route.length-2?V(y.p,M(entry,1/LY)):y.p;let path=arc([p,q]),vstart=i===0?.02*C:0,vend=i===route.length-2?.02*C:0,mot=motion(path.len*LY,vstart,vend,6*C,6*C/(2*DAY));push({kind:'warp',path,motion:mot,length:path.len*LY,duration:mot.duration,preview:28,title:'曲率高速航行',mode:'曲率巡航',target:y.name,voice:`曲率准入有效。沿分配航道前往${y.name}。`})}
+ transfer(B,entry,p1,db,inDir,.02*C,v1,'恒星系进港',null,b,boundary(B)/420,k1);
+ }
+ nearStages(arr,b,true);
+ const factor=164/vid;vid=0;for(const s of stages){s.preview*=factor;s.v0=vid;vid+=s.preview;s.v1=vid}
+ return {a,b,A,B,same,route,stages,departureTrack:dep,arrivalTrack:arr,duration:elapsed,distance:dist,preview:vid,jumps:stages.filter(s=>s.kind==='jump').length,span:same?L(D(pb,pa)):L(D(A.xyz,B.xyz))*LY};
+}
+function state(m,t){
+ t=clamp(t,0,m.preview);
+ let j=m.stages.findIndex(s=>t<s.v1);if(j<0)j=m.stages.length-1;
+ const s=m.stages[j],u=t>=m.preview-1e-8?1:clamp((t-s.v0)/s.preview,0,1),dt=s.duration*u;
+ let p,dir,v,k,local,relativePosition=null,relativeVelocity=null,heightKm=null,progress=0;
+ if(s.kind==='near'){
+  const q=sampleNear(s.rows,lerp(s.nearStart,s.nearEnd,u),s.arr);
+  relativePosition=q.relative;relativeVelocity=q.velocity;p=V(s.track.center,q.relative);dir=q.dir;v=q.v;k=q.k;
+  heightKm=Math.max(0,L(q.relative)-s.body.radius);
+  progress=clamp(Math.abs(q.arc-s.nearArc0),0,s.length);if(u===0)progress=0;if(u===1)progress=s.length;local=true;
+ }else if(s.kind==='jump'){
+  p=u<.5?s.from:s.to;
+  // A wormhole is a topological transition, never an ordinary velocity vector.
+  const prev=m.stages[j-1],next=m.stages[j+1];
+  dir=u<.5&&prev?.path?sampleArc(prev.path,prev.path.len).dir:next?.path?sampleArc(next.path,0).dir:[1,0,0];
+  v=0;k=.00002*LY;local=false;
+ }else{
+  const mo=s.motion.state(dt),res=sampleArc(s.path,mo.s/(s.kind==='warp'?LY:1));
+  p=res.p;dir=res.dir;v=mo.v;progress=mo.s;local=s.kind==='system';
+  if(local){
+   const wide=Math.max(s.zoom0,s.zoom1,s.length/450);
+   k=u<.5?logmix(s.zoom0,wide,sm(u*2)):logmix(wide,s.zoom1,sm((u-.5)*2));
+  }else{
+   k=Math.max(AU*1.5,s.length/370);
+   if(j>0){const prev=m.stages[j-1];if(prev.kind==='system'||prev.kind==='jump')k=logmix(prev.kind==='jump'?.00002*LY:prev.zoom1,k,sm(clamp(u*4,0,1)))}
+   if(j+1<m.stages.length){const next=m.stages[j+1];if(next.kind==='system'||next.kind==='jump')k=logmix(k,next.kind==='jump'?.00002*LY:next.zoom0,sm(clamp((u-.75)*4,0,1)))}
+  }
+ }
+ const atEnd=t>=m.preview-1e-8,az=v>1e-10?(Math.atan2(dir[1],dir[0])*180/Math.PI+360)%360:null;
+ const el=v>1e-10?Math.atan2(dir[2],Math.hypot(dir[0],dir[1]))*180/Math.PI:null;
+ const world=local?V(s.system.xyz,M(p,1/LY)):p;
+ return{m,j,s,u,dt,t,p,dir,v,k,local,relativePosition,relativeVelocity,heightKm,
+  radial:relativePosition?U(relativePosition):null,
+  phase:s.kind==='near'?(s.arr?'arrival':'departure'):s.kind,
+  elapsed:s.t0+dt,progress,remain:atEnd?0:Math.max(0,m.distance-s.d0-progress),next:Math.max(0,s.length-progress),world,az,el,atEnd};
+}
+
+function getNearForBody(m,arrival=false){return arrival?m.arrivalTrack:m.departureTrack}
+
+export { CAT,N,AU,LY,C,YR,DAY,clamp,lerp,sm,V,D,M,dot,L,U,cross,mix,logmix,
+ hash,rng,sys,body,gas,port,pos,boundary,gates,shortest,arc,bez,bezN,
+ sampleArc,sampleNear,dirFrame,rot,motion,near,build,state,getNearForBody };
