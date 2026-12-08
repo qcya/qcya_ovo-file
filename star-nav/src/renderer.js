@@ -169,12 +169,13 @@ function terrainNoise(x,z,seed){
  return .52*f(x,z,.8)+.25*f(x+1,z-2,2.1)+.13*f(x-5,z+2,5.4)+.06*f(x,z,15.3)+.04*f(x,z,43.7);
 }
 
-function terrainDetail(seed){
+function terrainDetail(seed,cloud=false){
  const size=512,cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d'),image=g.createImageData(size,size);
  let random=seed>>>0;
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   random=(Math.imul(random,1664525)+1013904223)>>>0;
-  const mottling=Math.sin(x*.067+Math.sin(y*.04)*2)*Math.cos(y*.053),v=207+mottling*16+(random/4294967296-.5)*36,i=(y*size+x)*4;
+  const mottling=cloud?Math.sin(y*.037+Math.sin(x*.012)*2)+.42*Math.sin(x*.043+Math.sin(y*.029)*1.5):Math.sin(x*.067+Math.sin(y*.04)*2)*Math.cos(y*.053);
+  const v=cloud?220+mottling*22:207+mottling*16+(random/4294967296-.5)*36,i=(y*size+x)*4;
   image.data[i]=v;image.data[i+1]=v;image.data[i+2]=v;image.data[i+3]=255;
  }
  g.putImageData(image,0,0);const texture=new THREE.CanvasTexture(cv);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=THREE.SRGBColorSpace;return texture;
@@ -206,7 +207,7 @@ function createTerrain(b,recipe,portRadial,portTangent){
   if(i<grid&&j<grid){const k=j*(grid+1)+i;indices.push(k,k+grid+1,k+1,k+1,k+grid+1,k+grid+2)}
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
- const mat=new THREE.MeshStandardMaterial({map:terrainDetail(recipe.seed),vertexColors:true,roughness:isOcean?.28:.96,metalness:isOcean?.25:0,transparent:true,side:THREE.DoubleSide,depthWrite:true});
+ const mat=gasSurface?new THREE.MeshBasicMaterial({map:terrainDetail(recipe.seed,true),vertexColors:true,transparent:true,side:THREE.DoubleSide,depthWrite:true}):new THREE.MeshStandardMaterial({map:terrainDetail(recipe.seed),vertexColors:true,roughness:isOcean?.28:.96,metalness:isOcean?.25:0,transparent:true,side:THREE.DoubleSide,depthWrite:true});
  const mesh=new THREE.Mesh(geo,mat);mesh.userData={extent,portRelative:portRadial.clone().multiplyScalar(b.radius),softwareGrid:grid,surface:{seed:recipe.seed,type:recipe.type,radius:b.radius,extent,radial:radial.clone(),tangent:tangent.clone(),right:right.clone(),palette}};return mesh;
 }
 
@@ -400,7 +401,8 @@ export class PlanetRenderer {
    surfaceLight=active.radial.clone().multiplyScalar(.8).addScaledVector(active.tangent,-.32).addScaledVector(active.normal,.6).normalize();
    const h=n.heightKm??pose.height;const hasAtmos=['earth','ocean','gas','titan','venus'].includes(active.recipe.type);
    atmosphere=hasAtmos?1-smooth(h/Math.max(25,stageBody.radius*.025)):0;
-   sky=active.recipe.type==='titan'||active.recipe.type==='venus'?mixColor('#030b16','#9e8466',atmosphere):mixColor('#030b16','#8bb9d1',atmosphere);
+   const gasSky=stageBody.style==='neptune'?'#8799ba':stageBody.style==='icegas'?'#a1c0c4':stageBody.style==='saturn'?'#cabf9f':'#c7b7a4';
+   sky=active.recipe.type==='gas'?mixColor('#030b16',gasSky,atmosphere):active.recipe.type==='titan'||active.recipe.type==='venus'?mixColor('#030b16','#9e8466',atmosphere):mixColor('#030b16','#8bb9d1',atmosphere);
    this.stars.material.opacity=(1-atmosphere)*.85;
   }else this.stars.material.opacity=.85;
   this.scene.background=sky;this.sun.position.copy(surfaceLight).multiplyScalar(50);this.hemi.intensity=1.5+atmosphere*.6;

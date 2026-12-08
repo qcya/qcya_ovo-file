@@ -65,7 +65,7 @@ function updateHUD(n){
 }
 function renderLabels(result){const host=$('mapLabels');if(!result?.labels){host.replaceChildren();return}const visible=result.labels.slice(0,12);while(host.children.length>visible.length)host.lastChild.remove();visible.forEach((q,i)=>{let a=host.children[i];if(!a){a=el('span','map-label');host.append(a)}a.textContent=q.text||q.name||'';a.style.left=`${q.x}px`;a.style.top=`${q.y}px`;a.style.display=q.visible===false?'none':''})}
 function tick(now){
- if(broken)return;requestAnimationFrame(tick);if(!mission)return;const dt=lastFrame?Math.min(.08,(now-lastFrame)/1000):0;lastFrame=now;
+ if(broken)return;requestAnimationFrame(tick);if(!mission)return;const dt=lastFrame?Math.min(1,(now-lastFrame)/1000):0;lastFrame=now;
  if(playing&&phase==='flight'){flightTime=Math.min(mission.preview,flightTime+dt);const n=state(mission,flightTime);if(n.atEnd){playing=false;phase='arrived';$('playLabel').textContent='再次航行';$('playButton').querySelector('.play-symbol').textContent='▶';voice.speak(voice.arrival(mission),{interrupt:true})}else announce(n)}
  const n=state(mission,flightTime);try{cameraResult=renderer.render(n,{time:flightTime,wallTime:now/1000,overview,preflight:phase==='ready'||phase==='intro',arrived:phase==='arrived',playing});}catch(e){fatal(e);return}
  if(now-lastHud>100||frameCount<3){updateHUD(n);renderLabels(cameraResult);lastHud=now}frameCount++;

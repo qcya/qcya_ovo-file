@@ -134,6 +134,15 @@ export class SoftwareRenderer {
       const relief=.84+clip(.55-slopeX*.8-slopeZ*.65)*.24;
       const fog=clip((dist*R/s.radius-3)/32)*.69;
       let gr=(a[0]*(1-coverage)+z[0]*coverage)*variation*relief,gg=(a[1]*(1-coverage)+z[1]*coverage)*variation*relief,gb=(a[2]*(1-coverage)+z[2]*coverage)*variation*relief;
+      if(ground.type==='gas'){
+       // Pressure-layer cloud decks: broad flowing bands and soft bright billows,
+       // with no grain, slope lighting, soil palette, or implied solid ground.
+       const flow=Math.sin(tx*.16+Math.sin(tz*.07)*2),bank=.5+.5*Math.sin(tz*.48+flow*1.8);
+       const billow=.5+.5*Math.sin(tx*1.35+Math.sin(tz*.61)*1.8)*Math.sin(tz*1.05+Math.sin(tx*.27));
+       const softness=.22+.48*Math.sqrt(clip(billow))+.21*bank;
+       const bright=s.b.map((v,i)=>v*.55+background[i]*.22+255*.23),shadow=s.a.map((v,i)=>v*.45+background[i]*.55);
+       gr=shadow[0]*(1-softness)+bright[0]*softness;gg=shadow[1]*(1-softness)+bright[1]*softness;gb=shadow[2]*(1-softness)+bright[2]*softness;
+      }
       gr=gr*(1-fog)+background[0]*fog;gg=gg*(1-fog)+background[1]*fog;gb=gb*(1-fog)+background[2]*fog;
       const blend=edge*ground.opacity;r=r*(1-blend)+gr*blend;g=g*(1-blend)+gg*blend;b=b*(1-blend)+gb*blend;
      }

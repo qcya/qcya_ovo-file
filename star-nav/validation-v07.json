@@ -76,7 +76,7 @@
   },
   "browser": {
     "webgl": "unavailable in QA browser",
-    "canvas": "Observed surface, orbit, escape, route selection and cached target state. Heading/camera correction observed in live Canvas render.",
+    "canvas": "Verified on deployed public GitHub Pages: surface/plain and ship, intro then departure, t46 escape with complete globe, t56 system route, Jupiter docking UI, Bennu departure and full-size ship, route selection and generated cache state.",
     "voice": "QA browser has no Mandarin voice; subtitle and selection logic checked",
     "onlineCatalog": "UI request failed with network/CORS message in QA browser; built-in catalogue remains available",
     "headingAt22Seconds": {
@@ -86,10 +86,12 @@
     },
     "headingAt46Seconds": {
       "worldDot": 1.0000000000000002,
-      "screenDot": 0.9999999999999998,
-      "screenNoseYDeltaPx": -25.79500678082593
+      "screenDot": 1,
+      "screenNoseYDeltaPx": -26.653786113050018
     },
-    "finalPreviewRecheck": "Blocked by browser URL policy after final composition/terrain/small-body sizing changes. Will verify deployed page where possible."
+    "finalPreviewRecheck": "Local preview reload denied by browser URL policy. Public HTTPS deployment successfully opened and inspected.",
+    "publicUrl": "https://qcya.github.io/qcya_ovo-file/star-nav/",
+    "gasClouds": "First deployed Canvas review identified ground-like gas clouds. Renderer now uses separate layered cloud material and planet-specific atmospheric color; final follow-up is recorded in the task conversation."
   },
   "rendererFinalChanges": {
     "fixedShipHalfLengthKm": 0.065,
@@ -99,7 +101,8 @@
       "shipCenterYPx": 273,
       "planetCenterYPx": 589,
       "viewportHeightPx": 936,
-      "evidence": "CPU projection, not final screenshot"
+      "evidence": "CPU projection and deployed Canvas screenshot inspected"
     }
-  }
+  },
+  "playbackClock": "Maximum frame delta increased from 0.08 to 1 second so low frame rates above 1 FPS do not artificially slow simulation time. Hidden tab remains paused."
 }
