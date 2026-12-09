@@ -1,0 +1,130 @@
+{
+  "version": "0.8",
+  "date": "2026-12-09",
+  "scope": "Pre-publication automated and local managed-browser checks",
+  "engine": {
+    "passed": true,
+    "routes": 8,
+    "directionSamples": 12616,
+    "minDirectionCosine": 0.9999999993945038,
+    "minJoinDirectionCosine": 0.9999999999999994,
+    "maxJoinGapKm": 0,
+    "maxDisplaySpeedJump": 0.0002289419634617386,
+    "reports": [
+      {
+        "from": "earth",
+        "to": "proxb",
+        "stages": 11,
+        "minDirectionCosine": 0.9999999999999944,
+        "minHeightKm": -2.8194335754960775e-10
+      },
+      {
+        "from": "proxb",
+        "to": "earth",
+        "stages": 11,
+        "minDirectionCosine": 0.9999999999999547,
+        "minHeightKm": -2.8194335754960775e-10
+      },
+      {
+        "from": "earth",
+        "to": "moon",
+        "stages": 9,
+        "minDirectionCosine": 0.9999999999999759,
+        "minHeightKm": -2.773958840407431e-10
+      },
+      {
+        "from": "moon",
+        "to": "earth",
+        "stages": 9,
+        "minDirectionCosine": 0.9999999999999759,
+        "minHeightKm": -2.773958840407431e-10
+      },
+      {
+        "from": "proxb",
+        "to": "blue",
+        "stages": 15,
+        "minDirectionCosine": 0.9999999999996061,
+        "minHeightKm": -2.9467628337442875e-10
+      },
+      {
+        "from": "blue",
+        "to": "proxb",
+        "stages": 15,
+        "minDirectionCosine": 0.9999999993945038,
+        "minHeightKm": -2.9467628337442875e-10
+      },
+      {
+        "from": "jupiter",
+        "to": "europa",
+        "stages": 9,
+        "minDirectionCosine": 0.9999999999997846,
+        "minHeightKm": -3.026798367500305e-9
+      },
+      {
+        "from": "europa",
+        "to": "jupiter",
+        "stages": 9,
+        "minDirectionCosine": 0.9999999999997178,
+        "minHeightKm": -3.026798367500305e-9
+      }
+    ]
+  },
+  "speech": {
+    "passed": true,
+    "scenarios": 9,
+    "captionTiming": "onstart or explicit fallback",
+    "rate": 1.16,
+    "startDeadlineMs": 1200
+  },
+  "camera": {
+    "routes": [
+      "earth→proxb",
+      "earth→moon",
+      "jupiter→earth",
+      "proxb→blue"
+    ],
+    "samplingSeconds": 0.032,
+    "nonWormholeShipOffscreenSamples": 0,
+    "maxNormalizedCameraJoinGap": 7.83e-8,
+    "maxRotationDegreesPerSampleRange": [
+      0.75,
+      2.34
+    ],
+    "method": "renderer CPU projection audit"
+  },
+  "browser": {
+    "backend": "canvas",
+    "webglAvailable": false,
+    "mandarinVoiceAvailable": false,
+    "checks": [
+      "Surface port, ground and horizon visible; current-system culling corrected",
+      "Low-altitude ship with downward vectored nacelles and exhaust visible",
+      "Earth escape at 49.89 s and system entry at 49.94 s preserve camera and object positions",
+      "At 65 s Sun and multiple planetary orbits retained; at 68.6 s all eight major planets and Moon labeled",
+      "Galaxy view shows diffuse spiral disk; nearest-system labels do not overlap",
+      "Map scales: stellar system, nearby stars, local arm, Milky Way, Local Group",
+      "Local Group view shows Milky Way, Andromeda and Triangulum",
+      "Map selection: Proxima system → Proxima b → plan → return to ready 3D flight",
+      "Intro fallback displays destination, full distance and voyage time, then starts flight without hanging"
+    ],
+    "limitations": [
+      "No WebGL visual review in this browser",
+      "No real Mandarin female voice audition; speech callbacks verified with controlled mocks",
+      "Current 3D visual inspection uses software renderer; appearance and frame rate differ from WebGL"
+    ]
+  },
+  "catalog": {
+    "systems": 9,
+    "bodies": 60,
+    "realBodies": 59,
+    "fictionalBodies": [
+      "蓝星 / DX3906"
+    ]
+  },
+  "simulationBoundaries": [
+    "Future orbital phases and port terrain are simulated",
+    "Galaxy structure is an artistic planar schematic; stars retain projected catalog positions",
+    "Wormholes, warp drives and admission rules are fictional",
+    "Not a complete multi-body or aerodynamic flight simulation"
+  ]
+}

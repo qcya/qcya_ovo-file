@@ -22,7 +22,7 @@ function boundary(s, end) {
   return { ...q, v: s.motion.state(end ? s.duration : 0).v, system: s.system };
 }
 
-let sampleCount = 0, minCosine = 1, minJoinCosine = 1, maxJoinGapKm = 0;
+let sampleCount = 0, minCosine = 1, minJoinCosine = 1, maxJoinGapKm = 0, maxDisplaySpeedJump = 0;
 const routeReports = [];
 const earthToMoon = build(body('earth'), body('moon'));
 const earthToProxima = build(body('earth'), body('proxb'));
@@ -51,8 +51,12 @@ for (const [from, to] of pairs) {
     const eps = Math.min(0.0001, n.s.preview * 1e-5);
     const a = state(m, t - eps), b = state(m, t + eps);
     if (a.j !== n.j || b.j !== n.j) continue;
+    // Use the local route frame at very slow interstellar starts as well as at
+    // planet surfaces. Subtracting two 400-light-year absolute positions would
+    // otherwise measure floating-point rounding instead of actual motion.
     const delta = n.relativePosition
       ? D(b.relativePosition, a.relativePosition)
+      : n.segmentRelativePosition ? D(b.segmentRelativePosition,a.segmentRelativePosition)
       : D(b.p, a.p);
     if (L(delta) < 1e-12) continue;
     const cosine = dot(U(delta), n.dir);
@@ -73,6 +77,14 @@ for (const [from, to] of pairs) {
     assert.ok(cosine > 0.99999, `hard turn at ${prev.title} / ${next.title}: ${cosine}`);
     assert.ok(Math.abs(a.v - b.v) / Math.max(1, a.v, b.v) < 1e-8, 'speed must be continuous at the boundary');
     maxJoinGapKm = Math.max(maxJoinGapKm, gap);minJoinCosine = Math.min(minJoinCosine, cosine);
+    // A physically continuous path can still visibly jump if adjacent stages
+    // compress time at different rates. Compare actual preview displacement.
+    const eps = 1e-5, localPosition = n => n.relativePosition || n.segmentRelativePosition || n.p;
+    const speed = (ta,tb) => L(D(localPosition(state(m,tb)),localPosition(state(m,ta))))/(tb-ta);
+    const before = speed(prev.v1-3*eps,prev.v1-eps), after = speed(next.v0+eps,next.v0+3*eps);
+    const displayJump = Math.abs(before-after)/Math.max(1,before,after);
+    assert.ok(displayJump < .02, `preview-speed jump at ${prev.title} / ${next.title}: ${displayJump}`);
+    maxDisplaySpeedJump = Math.max(maxDisplaySpeedJump,displayJump);
   }
   assert.equal(state(m, m.preview).remain, 0);
   assert.equal(state(m, m.preview).atEnd, true);
@@ -83,5 +95,5 @@ for (const [from, to] of pairs) {
 console.log(JSON.stringify({
   passed: true, routes: pairs.length, directionSamples: sampleCount,
   minDirectionCosine: minCosine, minJoinDirectionCosine: minJoinCosine,
-  maxJoinGapKm, reports: routeReports,
+  maxJoinGapKm, maxDisplaySpeedJump, reports: routeReports,
 }, null, 2));

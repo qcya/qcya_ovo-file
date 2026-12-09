@@ -68,10 +68,23 @@ export class SoftwareRenderer {
    for(const s of spheres){const oc=cam.clone().sub(s.center),b=oc.dot(d),disc=b*b-oc.lengthSq()+s.radius*s.radius;if(disc>0){const hit=-b-Math.sqrt(disc);if(hit>0&&hit<distance-s.radius*.0002)return true}}
    return false;
   };
-  // Distant star symbols remain symbols, rather than inflated physical planets.
-  for(const sprite of sprites){const p=new THREE.Vector3().setFromMatrixPosition(sprite.matrixWorld),q=project(p);if(q.z>1||q.z<-1||q.x<-30||q.x>width+30||q.y<-30||q.y>height+30||occluded(p))continue;
-   const r=5.2,gr=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,r*2.7);gr.addColorStop(0,'rgba(255,244,211,.98)');gr.addColorStop(.2,'rgba(255,219,164,.7)');gr.addColorStop(1,'rgba(255,205,139,0)');ctx.fillStyle=gr;ctx.fillRect(q.x-r*3,q.y-r*3,r*6,r*6);
-  }
+  // Navigation symbols retain a minimum readable angular size. Their position
+  // remains the real projected celestial coordinate; a star's disk also shrinks
+  // with distance instead of using an unchanging five-pixel sprite.
+  const cameraRight=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  for(const sprite of sprites){
+   const p=new THREE.Vector3().setFromMatrixPosition(sprite.matrixWorld),q=project(p);if(q.z>1||q.z<-1||q.x<-80||q.x>width+80||q.y<-80||q.y>height+80||occluded(p))continue;
+   ctx.globalAlpha=sprite.material.opacity??1;
+   if(sprite.userData.symbol==='planet'){
+    const r=sprite.userData.radiusPixels||3.2;ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.fillStyle=sprite.userData.symbolColor||'#b5ccdd';ctx.fill();ctx.strokeStyle='rgba(210,232,244,.4)';ctx.lineWidth=.8;ctx.stroke();
+   }else{
+    const edge=project(p.clone().addScaledVector(cameraRight,sprite.userData.physicalRadius||0)),angular=Math.hypot(edge.x-q.x,edge.y-q.y),r=Math.max(2.5,Math.min(width,angular));
+    const color=sprite.userData.symbolColor||'#ffe4b4',gr=ctx.createRadialGradient(q.x,q.y,r*.45,q.x,q.y,r*3.8);
+    gr.addColorStop(0,color);gr.addColorStop(.20,'rgba(255,220,167,.30)');gr.addColorStop(1,'rgba(255,205,139,0)');ctx.fillStyle=gr;ctx.fillRect(q.x-r*4,q.y-r*4,r*8,r*8);
+    ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+   }
+  }ctx.globalAlpha=1;
+
   const triangles=[];
   for(const mesh of meshes)if(!mesh.userData.softwareGrid)this.collectTriangles(mesh,vp,cam,sun,triangles,scene.fog,occluded);
   triangles.sort((a,b)=>b.depth-a.depth);

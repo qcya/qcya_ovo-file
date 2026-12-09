@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { CAT, pos, sys, gas, LY, AU, near } from './engine.js';
+import { CAT, pos, sys, gas, LY, AU, near, sampleArc } from './engine.js';
+import { createShip, actuateShip } from './ship-model.js';
 import earthImage from './assets/earth.jpg';
 import { SoftwareRenderer } from './software-renderer.js';
 
@@ -123,33 +124,6 @@ function makeHull(points,depth,material){
  return new THREE.Mesh(geo,material);
 }
 
-function createShip(){
- const group=new THREE.Group();
- const hull=new THREE.MeshStandardMaterial({color:0xe1e9ec,roughness:.42,metalness:.5});
- const dark=new THREE.MeshStandardMaterial({color:0x354655,roughness:.5,metalness:.7});
- const glass=new THREE.MeshStandardMaterial({color:0x14374c,roughness:.17,metalness:.65,emissive:0x0c3b52,emissiveIntensity:.6});
- group.add(makeHull([[-.25,1.3],[-.46,.72],[-.5,-.8],[-.32,-1.05],[.32,-1.05],[.5,-.8],[.46,.72],[.25,1.3]],.28,hull));
- for(const sign of [-1,1]){
-  group.add(makeHull([[sign*.38,.52],[sign*.84,.12],[sign*1.25,-.45],[sign*1.12,-.8],[sign*.38,-.62]],.11,hull));
-  const pod=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,1.42,12),dark);pod.rotation.x=Math.PI/2;pod.position.set(sign*.74,-.02,-.24);group.add(pod);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.145,12,8),hull);nose.scale.set(1,1,1.8);nose.position.set(sign*.74,-.02,.45);group.add(nose);
-  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.16,.14,.15,16,1,true),dark);nozzle.rotation.x=Math.PI/2;nozzle.position.set(sign*.74,-.02,-1.03);group.add(nozzle);
-  const light=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.09),new THREE.MeshBasicMaterial({color:sign<0?0xff8a6b:0x80ffc8}));light.position.set(sign*1.12,.08,-.55);group.add(light);
-  for(let i=0;i<5;i++){const win=new THREE.Mesh(new THREE.BoxGeometry(.022,.065,.09),glass);win.position.set(sign*.49,.09,.28-i*.18);group.add(win);}
- }
- const cockpit=makeHull([[-.28,1.12],[-.35,.66],[.35,.66],[.28,1.12]],.11,glass);cockpit.position.y=.18;group.add(cockpit);
- const spine=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,1.1),dark);spine.position.set(0,.2,-.25);group.add(spine);
- for(let i=0;i<4;i++){const panel=new THREE.Mesh(new THREE.BoxGeometry(.56,.012,.014),dark);panel.position.set(0,.165,.48-i*.28);group.add(panel);}
- const exhaust=new THREE.Group(),brake=new THREE.Group(),ventral=new THREE.Group();
- const plumeMat=new THREE.MeshBasicMaterial({color:0x87ddff,transparent:true,opacity:.44,depthWrite:false,blending:THREE.AdditiveBlending});
- for(const sign of [-1,1]){
-  const plume=new THREE.Mesh(new THREE.ConeGeometry(.13,.85,16,1,true),plumeMat);plume.rotation.x=-Math.PI/2;plume.position.set(sign*.74,-.02,-1.5);exhaust.add(plume);
-  const core=new THREE.Mesh(new THREE.SphereGeometry(.115,12,8),new THREE.MeshBasicMaterial({color:0xc1f1ff}));core.position.set(sign*.74,-.02,-1.06);core.scale.z=.5;exhaust.add(core);
-  const front=new THREE.Mesh(new THREE.ConeGeometry(.065,.35,12,1,true),plumeMat);front.rotation.x=Math.PI/2;front.position.set(sign*.74,-.02,.8);brake.add(front);
-  for(const z of [-.55,.45]){const down=new THREE.Mesh(new THREE.ConeGeometry(.065,.3,10,1,true),plumeMat);down.rotation.z=Math.PI;down.position.set(sign*.3,-.35,z);ventral.add(down);}
- }
- group.add(exhaust,brake,ventral);group.userData={exhaust,brake,ventral};return group;
-}
 
 function createPort(isGas){
  const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x8c9da7,roughness:.7,metalness:.35}),dark=new THREE.MeshStandardMaterial({color:0x465962,roughness:.8});
@@ -230,6 +204,7 @@ export class PlanetRenderer {
   this.glow=basicGlow();this.earthMap=new THREE.TextureLoader().load(earthImage);this.earthMap.colorSpace=THREE.SRGBColorSpace;this.earthMap.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
   this.ship=createShip();this.scene.add(this.ship);
   this.routeMat=new LineMaterial({color:0x47e5b4,linewidth:3.2,transparent:true,opacity:.92,depthTest:true});this.routeMat.resolution.set(this.width,this.height);
+  this.contextLines=new Map();
   this.route=new Line2(new LineGeometry(),this.routeMat);this.route.frustumCulled=false;this.scene.add(this.route);
   this.trailMat=new LineMaterial({color:0x6b93a5,linewidth:1.7,transparent:true,opacity:.5,depthTest:true});this.trailMat.resolution.set(this.width,this.height);
   this.trail=new Line2(new LineGeometry(),this.trailMat);this.trail.frustumCulled=false;this.scene.add(this.trail);
@@ -245,7 +220,7 @@ export class PlanetRenderer {
  }
 
  resize(width,height){
-  this.width=Math.max(1,width);this.height=Math.max(1,height);this.renderer.setSize(this.width,this.height,false);this.camera.aspect=this.width/this.height;this.camera.updateProjectionMatrix();this.routeMat.resolution.set(this.width,this.height);this.trailMat.resolution.set(this.width,this.height);
+  this.width=Math.max(1,width);this.height=Math.max(1,height);this.renderer.setSize(this.width,this.height,false);this.camera.aspect=this.width/this.height;this.camera.updateProjectionMatrix();this.routeMat.resolution.set(this.width,this.height);this.trailMat.resolution.set(this.width,this.height);for(const line of this.contextLines.values())line.material.resolution.set(this.width,this.height);
  }
 
  setMission(m){
@@ -321,6 +296,16 @@ export class PlanetRenderer {
   // together inside the map opening, rather than letting Earth fall behind ETA.
   const target=radial.clone().multiplyScalar(-(b.radius+height)*.5*globeFraming);
   target.addScaledVector(radial,Math.min(.06,d*.10)*(1-smooth(height/10)));
+  // Interplanetary pullback gently tilts toward the ecliptic pole. The whole
+  // orbital system can then be read without flattening its planets into a line.
+  const contextBlend=smooth((Math.log10(Math.max(1e-9,d/AU))+.3)/1.8);
+  if(contextBlend>0){
+   const aim=target.clone().lerp(r.clone().multiplyScalar(-.55),contextBlend);
+   const pole=new THREE.Vector3(0,0,planet.normal.z>=0?1:-1),screenUp=new THREE.Vector3(0,1,0);
+   const view=cameraOffset.clone().sub(target),rotation=cameraBasis(view,radial).slerp(cameraBasis(pole,screenUp),contextBlend);
+   const framingDistance=loglerp(view.length(),r.length()*4,contextBlend),distance=loglerp(d,r.length()*4,contextBlend);
+   return {cameraOffset:aim.clone().add(FORWARD.clone().applyQuaternion(rotation).multiplyScalar(framingDistance)),target:aim,up:UP.clone().applyQuaternion(rotation),dist:distance,radial,tangent,height,body:b};
+  }
   return {cameraOffset,target,up:radial,dist:d,radial,tangent,height,body:b};
  }
 
@@ -335,27 +320,59 @@ export class PlanetRenderer {
  }
 
  interpolatePose(a,b,t,dist){
-  const qa=cameraBasis(a.cameraOffset,a.up),qb=cameraBasis(b.cameraOffset,b.up);qa.slerp(qb,smooth(t));
-  return {cameraOffset:FORWARD.clone().applyQuaternion(qa).multiplyScalar(dist),target:a.target.clone().lerp(b.target,smooth(t)),up:UP.clone().applyQuaternion(qa),dist};
+  const blend=smooth(t),av=a.cameraOffset.clone().sub(a.target),bv=b.cameraOffset.clone().sub(b.target);
+  const qa=cameraBasis(av,a.up),qb=cameraBasis(bv,b.up);qa.slerp(qb,blend);
+  const target=a.target.clone().lerp(b.target,blend),lookDistance=dist*loglerp(av.length()/a.dist,bv.length()/b.dist,blend);
+  return {cameraOffset:target.clone().add(FORWARD.clone().applyQuaternion(qa).multiplyScalar(lookDistance)),target,up:UP.clone().applyQuaternion(qa),dist};
  }
 
- getPose(n,overview){
+ followBodyInSpace(b,track,relative,dir,arrival){
+  const base=this.endpointPose(b,track,arrival),r=vv(relative),r0=vv(track.rows.at(-1).relative);
+  const factor=Math.max(.01,r.length()/r0.length()),dist=base.dist*factor;
+  const target=base.target.clone().add(r0.clone().sub(r).multiplyScalar(.5));
+  const view=base.cameraOffset.clone().sub(base.target).multiplyScalar(factor);
+  let cameraOffset=target.clone().add(view),up=base.up.clone(),distance=dist;
+  const blend=smooth((Math.log10(Math.max(1e-9,dist/AU))+.3)/1.8);
+  if(blend>0){
+   const p=this.ensurePlanet(b,track),pole=new THREE.Vector3(0,0,p.normal.z>=0?1:-1),screenUp=new THREE.Vector3(0,1,0);
+   const rotation=cameraBasis(view,up).slerp(cameraBasis(pole,screenUp),blend);
+   const aim=target.clone().lerp(r.clone().multiplyScalar(-.55),blend),look=loglerp(view.length(),r.length()*4,blend);
+   cameraOffset=aim.clone().add(FORWARD.clone().applyQuaternion(rotation).multiplyScalar(look));up=UP.clone().applyQuaternion(rotation);target.copy(aim);distance=loglerp(dist,r.length()*4,blend);
+  }
+  return {cameraOffset,target,up,dist:distance,body:b,height:Math.max(0,r.length()-b.radius),radial:r.normalize()};
+ }
+
+ systemPose(n){
+  const {s,m}=n;
+  // A system boundary never changes the follow camera or its physical anchor.
+  // Extend the same body-relative camera from departure into interplanetary space.
+  const a=s.body0?this.followBodyInSpace(s.body0,m.departureTrack,vv(n.p).sub(vv(pos(s.body0))).toArray(),n.dir,false):null;
+  const b=s.body1?this.followBodyInSpace(s.body1,m.arrivalTrack,vv(n.p).sub(vv(pos(s.body1))).toArray(),n.dir,true):null;
+  if(a&&b){const t=smooth(n.progress/Math.max(s.length,1));return this.interpolatePose(a,b,t,loglerp(a.dist,b.dist,t));}
+  return a||b||this.spacePose(n.dir,Math.max(s.zoom0,s.zoom1)*470);
+ }
+
+ systemEndpoint(s,m,end){
+  const point=sampleArc(s.path,end?s.path.len:0);
+  return this.systemPose({s,m,p:point.p,dir:point.dir,progress:end?s.length:0,u:end?1:0});
+ }
+
+ rawPose(n,overview){
   const m=n.m,s=n.s;
   if(s.kind==='near'&&!overview)return this.nearPose(s.body,s.arr?m.arrivalTrack:m.departureTrack,n.relativePosition||n.p.map((v,i)=>v-pos(s.body)[i]),n.dir,s.arr);
-  if(s.kind==='system'&&!overview){
-   const start=s.body0?this.endpointPose(s.body0,m.departureTrack,false):this.spacePose(n.dir,s.zoom0*470);
-   const end=s.body1?this.endpointPose(s.body1,m.arrivalTrack,true):this.spacePose(n.dir,s.zoom1*470);
-   const wide=Math.max(start.dist,end.dist,s.length*.40);
-   const dist=n.u<.5?loglerp(start.dist,wide,smooth(n.u*2)):loglerp(wide,end.dist,smooth((n.u-.5)*2));
-   return this.interpolatePose(start,end,n.u,dist);
-  }
+  if(s.kind==='system'&&!overview)return this.systemPose(n);
   if(s.kind==='warp'&&!overview){
    const previous=m.stages[n.j-1],next=m.stages[n.j+1];
-   const start=previous?.kind==='system'?previous.zoom1*470:.00002*LY*470;
-   const end=next?.kind==='system'?next.zoom0*470:.00002*LY*470;
-   const wide=Math.max(start,end,s.length*.5);
-   const d=n.u<.35?loglerp(start,wide,smooth(n.u/.35)):n.u>.65?loglerp(wide,end,smooth((n.u-.65)/.35)):wide;
-   return this.spacePose(n.dir,d);
+   const start=previous?.kind==='system'?this.systemEndpoint(previous,m,true):this.spacePose(n.dir,.00002*LY*470);
+   const end=next?.kind==='system'?this.systemEndpoint(next,m,false):this.spacePose(n.dir,.00002*LY*470);
+   const d=Math.max(Math.min(start.dist,end.dist),Math.min(start.dist+n.progress*1.8,end.dist+(s.length-n.progress)*1.8));
+   const middle=this.spacePose(n.dir,d);
+   let left=start,right=end;
+   if(previous?.body0){const body=previous.body0,relative=vv(n.world).sub(vv(sys(body.system).xyz)).multiplyScalar(LY).sub(vv(pos(body)));left=this.followBodyInSpace(body,m.departureTrack,relative.toArray(),n.dir,false);}
+   if(next?.body1){const body=next.body1,relative=vv(n.world).sub(vv(sys(body.system).xyz)).multiplyScalar(LY).sub(vv(pos(body)));right=this.followBodyInSpace(body,m.arrivalTrack,relative.toArray(),n.dir,true);}
+   if(n.u<.35)return this.interpolatePose(left,middle,n.u/.35,d);
+   if(n.u>.65)return this.interpolatePose(middle,right,(n.u-.65)/.35,d);
+   return middle;
   }
   if(s.kind==='jump'&&!overview)return this.spacePose(n.dir,.00002*LY*470);
   const route=m.same?m.stages.flatMap(s=>s.path?.points||[]):m.route.map(r=>r.p);
@@ -365,12 +382,48 @@ export class PlanetRenderer {
   const d=span*1.25;const pose=this.spacePose(n.dir,d);pose.cameraOffset.add(offset);pose.target=offset;return pose;
  }
 
+ getPose(n,overview){
+  const pose=this.rawPose(n,overview);if(overview)return pose;
+  // Keep the vessel inside the navigation opening even when an interplanetary
+  // transfer bends out of the departure body's orbital plane.
+  const view=pose.cameraOffset.clone().sub(pose.target),distance=view.length(),back=view.clone().normalize();
+  const right=new THREE.Vector3().crossVectors(pose.up,back).normalize(),up=new THREE.Vector3().crossVectors(back,right).normalize();
+  const tan=Math.tan(47*Math.PI/360),aspect=(this.width||540)/(this.height||960),along=pose.target.dot(back);
+  const required=Math.max(distance,Math.abs(pose.target.dot(right))/(tan*aspect*.72)-along,Math.abs(pose.target.dot(up))/(tan*.60)-along);
+  if(required>distance){pose.cameraOffset=pose.target.clone().addScaledVector(back,required);pose.dist*=required/distance;}
+  return pose;
+ }
+
+ orbitLine(id){
+  if(this.contextLines.has(id))return this.contextLines.get(id);
+  const mat=new LineMaterial({color:0x6c8d9f,linewidth:.7,transparent:true,opacity:.2,depthTest:true});mat.resolution.set(this.width,this.height);
+  const line=new Line2(new LineGeometry(),mat);line.frustumCulled=false;this.contextLines.set(id,line);this.scene.add(line);return line;
+ }
+
  marker(id,color=0xffd9a1){
   if(this.markers.has(id))return this.markers.get(id);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glow,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));this.markers.set(id,s);this.scene.add(s);return s;
  }
 
  projected(v){const p=v.clone().project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2};}
+
+ layoutLabels(labels,shipScreen){
+  const placed=[],rects=[],top=Math.min(245,this.height*.29),bottom=this.height-255;
+  const shifts=[[0,-23],[-64,0],[64,0],[-70,-32],[70,-32],[-70,32],[70,32],[0,40],[0,-56],[-120,-50],[120,-50],[-120,48],[120,48],[0,76]];
+  const candidates=[...labels].sort((a,b)=>(b.priority||0)-(a.priority||0));
+  for(const label of candidates){
+   if(label.x<0||label.x>this.width||label.y<155||label.y>this.height-150)continue;
+   const w=Math.min(186,Math.max(40,label.text.length*10+18)),h=25;
+   for(const [dx,dy] of shifts){
+    const x=clamp(label.x+dx,w*.5+18,this.width-w*.5-18),y=clamp(label.y+dy,top,bottom);
+    const rect={x:x-w*.5,y:y-h*.5,w,h};
+    if(rects.some(r=>rect.x<r.x+r.w+7&&rect.x+rect.w+7>r.x&&rect.y<r.y+r.h+6&&rect.y+rect.h+6>r.y))continue;
+    if(shipScreen?.visible&&Math.abs(x-shipScreen.x)<w*.5+45&&Math.abs(y-shipScreen.y)<62)continue;
+    rects.push(rect);placed.push({...label,anchorX:label.x,anchorY:label.y,x,y});break;
+   }
+  }
+  return placed;
+ }
 
  setLine(line,points){
   line.visible=points.length>1;if(points.length<2)return;
@@ -390,15 +443,16 @@ export class PlanetRenderer {
   if(!n||!this.mission)return null;
   const overview=!!options.overview,s=n.s,m=n.m,pose=this.getPose(n,overview),scale=Math.max(.001,pose.dist/8),labels=[];
   this.scale=scale;this.pose=pose;this.current=n;
-  this.camera.position.copy(pose.cameraOffset).multiplyScalar(1/scale);this.camera.up.copy(pose.up).normalize();this.camera.lookAt(pose.target.clone().multiplyScalar(1/scale));this.camera.near=1e-6;this.camera.far=2000;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
+  this.camera.position.copy(pose.cameraOffset).multiplyScalar(1/scale);this.camera.up.copy(pose.up).normalize();this.camera.lookAt(pose.target.clone().multiplyScalar(1/scale));this.camera.near=1e-6;this.camera.far=1e14;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
   this.stars.position.copy(this.camera.position);this.stars.visible=true;
-  for(const p of this.planets.values())p.group.visible=false;for(const marker of this.markers.values())marker.visible=false;this.gate.visible=false;
+  for(const p of this.planets.values())p.group.visible=false;for(const marker of this.markers.values())marker.visible=false;for(const line of this.contextLines.values())line.visible=false;this.gate.visible=false;
   const local=n.local&&!overview || (overview&&m.same);
   const stageBody=s.kind==='near'?s.body:null;
   let sky=new THREE.Color(0x030b16),surfaceLight=new THREE.Vector3(.3,.7,1).normalize(),atmosphere=0;
   if(stageBody&&!overview){
    const active=this.ensurePlanet(stageBody,s.arr?m.arrivalTrack:m.departureTrack);
    surfaceLight=active.radial.clone().multiplyScalar(.8).addScaledVector(active.tangent,-.32).addScaledVector(active.normal,.6).normalize();
+   surfaceLight.lerp(vv(pos(stageBody)).negate().normalize(),smooth((n.heightKm||0)/Math.max(1000,stageBody.radius))).normalize();
    const h=n.heightKm??pose.height;const hasAtmos=['earth','ocean','gas','titan','venus'].includes(active.recipe.type);
    atmosphere=hasAtmos?1-smooth(h/Math.max(25,stageBody.radius*.025)):0;
    const gasSky=stageBody.style==='neptune'?'#8799ba':stageBody.style==='icegas'?'#a1c0c4':stageBody.style==='saturn'?'#cabf9f':'#c7b7a4';
@@ -407,16 +461,32 @@ export class PlanetRenderer {
   }else this.stars.material.opacity=.85;
   this.scene.background=sky;this.sun.position.copy(surfaceLight).multiplyScalar(50);this.hemi.intensity=1.5+atmosphere*.6;
   this.scene.fog=atmosphere>.08?new THREE.Fog(sky,Math.max(1,4/scale),Math.max(12,38/scale)):null;
-  if(local){
-   const system=s.system||m.A;const bodies=CAT.bodies.filter(b=>b.system===system.id);
-   for(const b of bodies){
-    const center=b===stageBody&&n.relativePosition?vv(n.relativePosition).negate():vv(pos(b)).sub(vv(n.p));
-    const screenRadius=b.radius/Math.max(center.length(),pose.dist*.1)*this.height;
-    const important=b.id===m.a.id||b.id===m.b.id;
-    if(screenRadius>.9||b===stageBody){
+  // One inertial scene at every scale. Host stars and orbital bodies persist
+  // across near/system/warp labels; only their angular-size representation fades.
+  const currentSystem=n.local?(s.system||m.A):null;
+  const navFade=1-smooth((Math.log10(Math.max(1,pose.dist/AU))-2.5)/1.35);
+  const hostCenters=new Map();
+  for(const system of CAT.systems){
+   const host=currentSystem?.id===system.id?vv(n.p).negate():vv(system.xyz).sub(vv(n.world)).multiplyScalar(LY);
+   hostCenters.set(system.id,host);
+   const star=this.marker('host-'+system.id,system.id==='proxima'?0xffa47a:0xffdc9e);
+   star.visible=true;star.position.copy(host).multiplyScalar(1/scale);
+   const cameraDistance=star.position.distanceTo(this.camera.position),physicalSize=system.radius/scale*8;
+   star.scale.setScalar(Math.max(physicalSize,cameraDistance*.022));
+   star.userData.symbol='star';star.userData.symbolColor=system.id==='proxima'?'#ffb296':'#ffe1a7';star.userData.physicalRadius=system.radius/scale;
+   const q=this.projected(star.position);const isContext=currentSystem?.id===system.id||system.id===m.A.id||system.id===m.B.id;
+   if(q.visible&&isContext&&atmosphere<.6)labels.push({...q,id:system.id,text:system.id==='sol'?'太阳':system.name.replace('恒星系',''),color:'#ffe3bd',priority:4});
+   if(navFade<.002||(host.length()/scale>450&&currentSystem?.id!==system.id))continue;
+   for(const b of CAT.bodies.filter(b=>b.system===system.id)){
+    const center=b===stageBody&&n.relativePosition?vv(n.relativePosition).negate():host.clone().add(vv(pos(b)));
+    const screenRadius=b.radius/Math.max(center.clone().sub(pose.cameraOffset).length(),.001)*this.height/(2*Math.tan(this.camera.fov*Math.PI/360));
+    const important=b.id===m.a.id||b.id===m.b.id,major=!b.parent&&b.radius>2000;
+    const physicalVisible=screenRadius>.85||b===stageBody;
+    if(physicalVisible){
      const p=this.ensurePlanet(b,b.id===m.a.id?m.departureTrack:b.id===m.b.id?m.arrivalTrack:null);p.group.visible=true;p.group.position.copy(center).multiplyScalar(1/scale);
      p.globe.scale.setScalar(b.radius/scale);p.cloud.scale.setScalar(b.radius/scale);p.atmos.scale.setScalar(b.radius/scale);
-     p.material.uniforms.uLight.value.copy(surfaceLight);p.cloud.material.uniforms.uLight.value.copy(surfaceLight);p.atmos.material.uniforms.uLight.value.copy(surfaceLight);
+     const illumination=vv(pos(b)).negate().normalize();if(b===stageBody)illumination.copy(surfaceLight);
+     p.material.uniforms.uLight.value.copy(illumination);p.cloud.material.uniforms.uLight.value.copy(illumination);p.atmos.material.uniforms.uLight.value.copy(illumination);
      const h=b===stageBody?(n.heightKm??pose.height):Infinity;
      const groundFade=1-smooth((h-6)/Math.max(14,b.radius*.006));
      p.terrain.visible=groundFade>.001&&!overview;p.terrain.material.opacity=groundFade;p.terrain.position.copy(p.terrain.userData.portRelative).multiplyScalar(1/scale);p.terrain.scale.setScalar(1/scale);
@@ -424,23 +494,25 @@ export class PlanetRenderer {
      const rings=p.group.children.find(x=>x.geometry?.type==='RingGeometry');if(rings)rings.scale.setScalar(b.radius/scale);
      p.cloud.visible=(p.recipe.cloudCover??0)>.01&&!gas(b)&&(b!==stageBody||h>7);
      p.atmos.visible=['earth','gas','ocean','venus','titan'].includes(p.recipe.type)&&(b!==stageBody||h>10);
-     if(important&&b!==stageBody&&screenRadius<70){const q=this.projected(p.group.position);if(q.visible)labels.push({...q,id:b.id,text:b.name,color:'#d1e4ef',priority:3})}
-    }else if(important||overview){
-     const marker=this.marker(b.id,0x95bdec);marker.visible=true;marker.position.copy(center).multiplyScalar(1/scale);marker.scale.setScalar(Math.max(.08,marker.position.distanceTo(this.camera.position)*.012));
-     const q=this.projected(marker.position);if(q.visible)labels.push({...q,id:b.id,text:b.name,color:'#bfd8ed',priority:important?3:0});
+    }
+    if((major||important||b.id==='moon'||overview)&&screenRadius<35&&atmosphere<.25){
+     const marker=this.marker('planet-symbol-'+b.id,0xaecfe1);marker.position.copy(center).multiplyScalar(1/scale);marker.visible=screenRadius<3.8;
+     marker.scale.setScalar(marker.position.distanceTo(this.camera.position)*.014);
+     marker.material.opacity=navFade;marker.userData.symbol='planet';marker.userData.symbolColor=gas(b)?'#d9bd91':b.id==='earth'?'#82b6e5':b.style==='mars'?'#d78b67':'#bfcdd6';marker.userData.radiusPixels=3.2;
+     const q=this.projected(marker.position);if(q.visible)labels.push({...q,id:b.id,text:b.name,color:'#c1d8e6',priority:important?5:major?2:1});
+    }
+    if(major&&atmosphere<.1&&pose.dist>AU*.25){
+     const radius=b.au*AU,orbitalFade=smooth((Math.log10(pose.dist/AU)+.6)/.7)*navFade;
+     if(orbitalFade>.01&&radius<pose.dist*2){
+      const line=this.orbitLine('orbit-'+b.id),points=[];
+      const phase=hash(b.id+'i')%1000/1000-.5,inc=phase*.07;
+      for(let i=0;i<=128;i++){const a=i/128*Math.PI*2;points.push(host.clone().add(new THREE.Vector3(Math.cos(a)*radius,Math.sin(a)*radius,Math.sin(a)*radius*inc)).multiplyScalar(1/scale));}
+      this.setLine(line,points);line.material.opacity=orbitalFade*.22;
+     }
     }
    }
-   if(!stageBody||overview){
-    const star=this.marker('host-'+system.id,0xffd092);star.visible=true;star.position.copy(vv(n.p).negate()).multiplyScalar(1/scale);star.scale.setScalar(Math.max(system.radius/scale*3,star.position.distanceTo(this.camera.position)*.025));
-    const q=this.projected(star.position);if(q.visible)labels.push({...q,id:system.id,text:system.name.replace('恒星系',''),color:'#ffd5a0',priority:1});
-   }
-  }else{
-   for(const system of CAT.systems){
-    const marker=this.marker('world-'+system.id,0xffd6a1);marker.visible=true;marker.position.copy(vv(system.xyz).sub(vv(n.world))).multiplyScalar(LY/scale);marker.scale.setScalar(Math.max(.06,marker.position.distanceTo(this.camera.position)*.018));
-    const q=this.projected(marker.position);const important=system.id===m.A.id||system.id===m.B.id;
-    if(q.visible&&(important||overview))labels.push({...q,id:system.id,text:system.name,color:'#ffe3bd',priority:important?4:1});
-   }
   }
+
   let path=[],cut=0;
   if(overview){
    if(m.same){path=m.stages.flatMap(st=>(st.path?.points||[]).map(p=>vv(p).sub(vv(n.p)).multiplyScalar(1/scale)));}
@@ -460,30 +532,36 @@ export class PlanetRenderer {
   }
   const radial=stageBody?vv(n.relativePosition).normalize():pose.up.clone();let forward=vv(n.dir).normalize();
   const parked=!!options.preflight||!!options.arrived||n.v<1e-7;
-  let vtol=false;
+  let vtol=false,nozzleTilt=0;
   if(stageBody){
-   const p=this.ensurePlanet(stageBody,s.arr?m.arrivalTrack:m.departureTrack);
-   const height=n.heightKm??pose.height;
-   const transition=parked?0:smooth((height-.04)/2.96);
-   if(transition<1){const parkedForward=p.tangent.clone();if(s.arr)parkedForward.negate();forward=parkedForward.lerp(forward,transition).normalize();vtol=!parked;}
+   const p=this.ensurePlanet(stageBody,s.arr?m.arrivalTrack:m.departureTrack),height=n.heightKm??pose.height;
+   const liftHeight=Math.max(.001,Math.min(3,stageBody.radius*.0005)),turnHeight=Math.max(liftHeight*5,Math.min(60,stageBody.radius*.01));
+   const transition=parked?0:smooth((height-liftHeight)/Math.max(.001,turnHeight-liftHeight));
+   let horizontal=forward.clone().addScaledVector(radial,-forward.dot(radial));
+   if(horizontal.lengthSq()<1e-7){horizontal.copy(p.tangent);if(s.arr)horizontal.negate();}horizontal.normalize();
+   const pitch=Math.asin(clamp(forward.dot(radial),-1,1));
+   if(transition<1||parked){
+    forward=horizontal.multiplyScalar(Math.cos(pitch*transition)).addScaledVector(radial,Math.sin(pitch*transition)).normalize();
+    nozzleTilt=(Math.PI/2)*(1-transition);vtol=!parked;
+   }
+   if(parked){forward.copy(p.tangent);if(s.arr)forward.negate();nozzleTilt=Math.PI/2;}
   }
   this.ship.quaternion.copy(cameraBasis(forward,radial));
-  const actualHalfLength=.065;
-  const minIconSize=pose.dist*.027;
+  const actualHalfLength=.065,minIconSize=pose.dist*.027;
   const physicalSize=Math.max(actualHalfLength,minIconSize*smooth((stageBody?(n.heightKm??0):100)/10));
   this.ship.scale.setScalar(physicalSize/scale);this.ship.position.set(0,0,0);
-  if(stageBody)this.ship.position.addScaledVector(radial,actualHalfLength*.35/scale);
-  this.ship.userData.exhaust.visible=!parked&&!vtol&&!s.arr&&s.kind!=='jump';
-  this.ship.userData.brake.visible=!parked&&!vtol&&!!s.arr;
-  this.ship.userData.ventral.visible=vtol;this.ship.visible=!overview;
+  if(stageBody)this.ship.position.addScaledVector(radial,actualHalfLength*1.2/scale);
+  actuateShip(this.ship,{tilt:nozzleTilt,thrust:!parked&&(!s.arr||vtol)&&s.kind!=='jump',brake:!parked&&!vtol&&!!s.arr,altitudeKm:n.heightKm??100,parked,wallTime:options.wallTime||0});
+  this.ship.visible=!overview;
+
   this.renderer.render(this.scene,this.camera);
   const shipScreen=this.projected(this.ship.position);const nose=FORWARD.clone().applyQuaternion(this.ship.quaternion);const headingDot=nose.dot(vv(n.dir).normalize());
   const noseScreen=this.projected(this.ship.position.clone().addScaledVector(nose,physicalSize/scale));
   const velocityScreen=this.projected(this.ship.position.clone().addScaledVector(vv(n.dir).normalize(),physicalSize/scale));
   const a=new THREE.Vector2(noseScreen.x-shipScreen.x,noseScreen.y-shipScreen.y),b=new THREE.Vector2(velocityScreen.x-shipScreen.x,velocityScreen.y-shipScreen.y);
   const screenHeadingDot=a.lengthSq()>1e-9&&b.lengthSq()>1e-9?a.normalize().dot(b.normalize()):null;
-  this._diagnostics={renderer:this.backend,headingDot,screenHeadingDot,vtol,parked,phase:n.phase,heightKm:n.heightKm,cameraDistanceKm:pose.dist,renderScaleKm:scale,surfaceType:stageBody?(this.recipes.get(stageBody.id)||fallbackRecipe(stageBody)).type:null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles};
-  return {labels,shipScreen,noseScreen,headingDot,screenHeadingDot,heightKm:n.heightKm,...this._diagnostics};
+  this._diagnostics={renderer:this.backend,headingDot,screenHeadingDot,vtol,nozzleTiltDegrees:nozzleTilt*180/Math.PI,visibleCelestialSymbols:labels.length,parked,phase:n.phase,heightKm:n.heightKm,cameraDistanceKm:pose.dist,renderScaleKm:scale,surfaceType:stageBody?(this.recipes.get(stageBody.id)||fallbackRecipe(stageBody)).type:null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles};
+  return {labels:this.layoutLabels(labels,shipScreen),shipScreen,noseScreen,headingDot,screenHeadingDot,heightKm:n.heightKm,...this._diagnostics};
  }
 
  diagnostics(){return {...this._diagnostics};}

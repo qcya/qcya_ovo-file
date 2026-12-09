@@ -5,6 +5,8 @@ const LY_KM = 9460730472580.8;
 const DAY_S = 86400;
 const YEAR_S = 31557600;
 const GAS_STYLES = new Set(['jupiter', 'saturn', 'icegas', 'neptune', 'gas']);
+const SPEECH_RATE = 1.16;
+const START_DEADLINE_MS = 1200;
 const number = (value, digits = 1) => Number(value).toLocaleString('zh-CN', {
   useGrouping: false, maximumFractionDigits: digits,
 });
@@ -52,19 +54,26 @@ function voiceScore(voice) {
   else if (/慧慧|huihui/i.test(name)) score += 130;
   else if (/google.*(?:普通话|mandarin|putonghua|中国大陆)/i.test(name)) score += 120;
   if (/natural|neural|自然/i.test(name)) score += 20;
+  // Installed voices avoid a network round trip on every instruction. In
+  // particular, local Huihui/Tingting outrank a remote "Natural" voice.
+  if (voice.localService === true) score += 220;
+  if (/云扬|yunyang|云希|yunxi|康康|kangkang|zhiwei|志伟/i.test(name)) score -= 80;
   if (voice.default) score += 1;
   return score;
 }
 
 export class NavigatorVoice {
   /**
-   * onCaption(text), onBusy(boolean),
-   * onAvailability({ supported, available, voiceName, language }).
-   * speak() resolves { status, spoken, error? }. A cancelled result must never
-   * start navigation; the caller should also retain its own playback run token.
+   * onCaption(text, { mode: 'speech'|'fallback', reason? }), onBusy(boolean),
+   * onAvailability({ supported, available, voiceName, language, local, rate }),
+   * optional onSpeechState({ state, reason?, voiceName? }).
+   * speak() resolves at speech end/cancellation or immediately on caption-only
+   * fallback: { status, spoken, started, captioned, fallback, error? }.
+   * A caller awaiting an intro should retain its own playback run token, then
+   * depart immediately after completion; it must not add a fixed 10-second wait.
    */
-  constructor({ onCaption, onAvailability, onBusy } = {}) {
-    this._callbacks = { onCaption, onAvailability, onBusy };
+  constructor({ onCaption, onAvailability, onBusy, onSpeechState } = {}) {
+    this._callbacks = { onCaption, onAvailability, onBusy, onSpeechState };
     this._enabled = true;
     this._sequence = 0;
     this._active = null;
@@ -88,19 +97,25 @@ export class NavigatorVoice {
       }
     }
     this._refresh();
+    // Begin voice discovery while the map loads. Do not "warm up" by playing
+    // an invisible/inaudible utterance, which can consume the first user gesture
+    // and leave a stale utterance in the browser's queue.
+    this.ready();
   }
 
   get enabled() { return this._enabled; }
   get available() { return Boolean(this._supported && this._voice); }
   get voiceName() { return this._voice?.name || ''; }
+  get rate() { return SPEECH_RATE; }
 
-  _emit(name, value) {
-    try { this._callbacks[name]?.(value); } catch { /* A UI callback cannot strand the speech promise. */ }
+  _emit(name, ...values) {
+    try { this._callbacks[name]?.(...values); } catch { /* A UI callback cannot strand the speech promise. */ }
   }
 
   _info() {
     return { supported: this._supported, available: this.available,
-      voiceName: this.voiceName, language: this._voice?.lang || '' };
+      voiceName: this.voiceName, language: this._voice?.lang || '',
+      local: this._voice?.localService === true, rate: SPEECH_RATE };
   }
 
   _refresh() {
@@ -142,7 +157,16 @@ export class NavigatorVoice {
 
   setEnabled(enabled) {
     this._enabled = Boolean(enabled);
-    if (!this._enabled) this.cancel();
+    if (!this._enabled) {
+      const record = this._active;
+      if (record && !record.captioned) {
+        record.captioned = true;
+        record.fallback = true;
+        this._emit('onCaption', record.utterance.text, { mode: 'fallback', reason: 'disabled' });
+      }
+      this.cancel();
+      this._emit('onSpeechState', { state: 'caption-only', reason: 'disabled' });
+    }
     else this._refresh();
   }
 
@@ -158,59 +182,94 @@ export class NavigatorVoice {
       this._active = null;
       this._emit('onBusy', false);
     }
-    record.resolve({ status, spoken: status === 'completed', ...(error ? { error } : {}) });
+    this._emit('onSpeechState', { state: status === 'completed' ? 'completed' : status === 'cancelled' ? 'cancelled' : 'caption-only',
+      reason: status, voiceName: record.utterance.voice?.name || '' });
+    record.resolve({ status, spoken: status === 'completed' && record.started,
+      started: record.started, captioned: record.captioned, fallback: record.fallback,
+      ...(error ? { error } : {}) });
   }
 
   cancel() {
     this._sequence += 1;
-    this._finish(this._active, 'cancelled');
-    try { this._synth?.cancel(); } catch { /* Cancellation is best effort on unsupported engines. */ }
+    const active = this._active;
+    this._finish(active, 'cancelled');
+    try {
+      if (active || this._synth?.speaking || this._synth?.pending) this._synth?.cancel();
+    } catch { /* Cancellation is best effort on unsupported engines. */ }
   }
 
   speak(text, { interrupt = false } = {}) {
     const caption = String(text || '').trim();
     if (interrupt) this.cancel();
-    if (caption) this._emit('onCaption', caption);
-    if (!caption) return Promise.resolve({ status: 'empty', spoken: false });
-    if (!this._enabled) return Promise.resolve({ status: 'disabled', spoken: false });
+    const immediate = (status, showCaption = true, error) => {
+      if (showCaption) {
+        this._emit('onCaption', caption, { mode: 'fallback', reason: status });
+        this._emit('onSpeechState', { state: 'caption-only', reason: status });
+      }
+      return Promise.resolve({ status, spoken: false, started: false,
+        captioned: showCaption, fallback: showCaption, ...(error ? { error } : {}) });
+    };
+    if (!caption) return immediate('empty', false);
+    if (!this._enabled) return immediate('disabled');
     this._refresh();
-    if (!this.available) return Promise.resolve({ status: 'unavailable', spoken: false });
+    if (!this.available) return immediate('unavailable');
     // Navigation announcements expire. Do not accumulate an engine queue when
     // stages change faster than the device can speak them.
-    if (this._active) return Promise.resolve({ status: 'busy', spoken: false });
+    if (this._active) return immediate('busy', false);
 
     const token = ++this._sequence;
     let utterance;
     try { utterance = new this._Utterance(caption); }
-    catch (error) { return Promise.resolve({ status: 'error', spoken: false, error: String(error) }); }
+    catch (error) { return immediate('error', true, String(error)); }
     utterance.voice = this._voice;
     utterance.lang = this._voice.lang || 'zh-CN';
-    utterance.rate = 0.96;
+    utterance.rate = SPEECH_RATE;
     utterance.pitch = 1;
     utterance.volume = 1;
     return new Promise(resolve => {
-      const record = { utterance, token, resolve, settled: false, timer: null, startTimer: null };
+      const record = { utterance, token, resolve, settled: false, timer: null, startTimer: null,
+        started: false, captioned: false, fallback: false };
       this._active = record;
       const current = () => !record.settled && this._active === record && this._sequence === token;
-      const timeout = status => {
+      const publishCaption = (mode, reason) => {
+        if (record.captioned) return;
+        record.captioned = true;
+        record.fallback = mode === 'fallback';
+        this._emit('onCaption', caption, { mode, ...(reason ? { reason } : {}) });
+      };
+      const fallback = (status, error) => {
         if (!current()) return;
-        this._finish(record, status);
+        publishCaption('fallback', status);
+        this._finish(record, status, error);
+        // Cancel after detaching callbacks: engines may deliver a late onstart
+        // even when cancel() has already returned. That event cannot overwrite
+        // a new caption or make a cancelled departure run again.
         try { this._synth.cancel(); } catch { /* Already settled. */ }
       };
       utterance.onstart = () => {
-        if (current()) clearTimeout(record.startTimer);
+        if (!current()) return;
+        record.started = true;
+        clearTimeout(record.startTimer);
+        publishCaption('speech');
+        this._emit('onBusy', true);
+        this._emit('onSpeechState', { state: 'speaking', voiceName: utterance.voice?.name || '' });
       };
-      utterance.onend = () => { if (current()) this._finish(record, 'completed'); };
-      utterance.onerror = event => { if (current()) this._finish(record, 'error', event?.error || 'speech-error'); };
-      // A silent/blocked device must not trap the departure screen indefinitely.
-      record.startTimer = setTimeout(() => timeout('unavailable'), 2800);
-      record.timer = setTimeout(() => timeout('timeout'), 25000);
-      this._emit('onBusy', true);
+      utterance.onend = () => {
+        if (!current()) return;
+        if (!record.started) fallback('unavailable');
+        else this._finish(record, 'completed');
+      };
+      utterance.onerror = event => fallback('error', event?.error || 'speech-error');
+      // Bound start latency. The caption becomes visible at actual speech start,
+      // or as an explicit caption-only fallback after this deadline.
+      record.startTimer = setTimeout(() => fallback('start-timeout'), START_DEADLINE_MS);
+      record.timer = setTimeout(() => fallback('timeout'), Math.min(24000, Math.max(6000, caption.length * 240 + 3500)));
+      this._emit('onSpeechState', { state: 'waiting', voiceName: utterance.voice?.name || '' });
       try {
         if (this._synth.paused && typeof this._synth.resume === 'function') this._synth.resume();
         this._synth.speak(utterance);
       } catch (error) {
-        this._finish(record, 'error', String(error));
+        fallback('error', String(error));
       }
     });
   }
@@ -220,7 +279,7 @@ export class NavigatorVoice {
     const distance = m?.jumps > 0
       ? `全程跨度约${distanceText(m.span)}，实际飞行约${distanceText(m.distance)}。`
       : `全程约${distanceText(m?.distance, Boolean(m?.same))}。`;
-    return `准备出发。目的地，${destination}。${distance}预计航行${durationText(m?.duration)}。请全员就位。`;
+    return `准备出发，前往${destination}。${distance}预计航行${durationText(m?.duration)}。全员就位。`;
   }
 
   stage(n) {
@@ -236,9 +295,9 @@ export class NavigatorVoice {
         isGas(s.body) ? '开始下降。正在接近浮空港。' : '开始下降。正在接近着陆区。',
       ][phase] || '';
       return [
-        isGas(s.body) ? '已离开浮空港，正在爬升。' : '正在升空。即将转入入轨航迹。',
-        '已进入停泊轨道。正在检查出港航道。',
-        '开始离轨加速。沿轨道切线进入出港航道。',
+        isGas(s.body) ? '离开浮空港，垂直爬升。' : '垂直起飞，随后转入爬升航迹。',
+        '已进入停泊轨道，保持环绕飞行。',
+        '沿轨道切线加速，进入逃逸航迹。',
         n?.m?.same ? `离轨完成。沿转移航道前往${bodyName(n.m.b)}。` : '离轨完成。继续前往恒星系出口。',
       ][phase] || '';
     }

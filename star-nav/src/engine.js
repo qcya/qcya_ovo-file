@@ -12,12 +12,40 @@ function arc(points){let s=[0];for(let i=1;i<points.length;i++)s.push(s.at(-1)+L
 function bezPoint(ctrl,u){let q=ctrl.map(p=>p.slice());for(let j=q.length-1;j>0;j--)for(let k=0;k<j;k++)q[k]=mix(q[k],q[k+1],u);return q[0]}
 function bezDerivative(ctrl,u){return bezPoint(ctrl.slice(1).map((p,i)=>M(D(p,ctrl[i]),ctrl.length-1)),u)}
 function bez(a,b,c,d,count=240){return bezN([a,b,c,d],count)}
-function bezN(ctrl,count=400){const path=arc(Array.from({length:count+1},(_,i)=>bezPoint(ctrl,i/count)));path.ctrl=ctrl.map(p=>p.slice());return path}
+const GL5_X=[0,-.5384693101056831,.5384693101056831,-.906179845938664,.906179845938664];
+const GL5_W=[.5688888888888889,.4786286704993665,.4786286704993665,.2369268850561891,.2369268850561891];
+function bezArcLength(derivativeCtrl,from,to){
+ const half=(to-from)/2,mid=(to+from)/2;let sum=0;
+ for(let i=0;i<5;i++)sum+=GL5_W[i]*L(bezPoint(derivativeCtrl,mid+half*GL5_X[i]));
+ return half*sum;
+}
+function bezN(ctrl,count=400){
+ const controls=ctrl.map(p=>p.slice()),derivativeCtrl=controls.slice(1).map((p,i)=>M(D(p,controls[i]),controls.length-1));
+ const points=Array.from({length:count+1},(_,i)=>bezPoint(controls,i/count)),s=[0];
+ // Chords are adequate for drawing/collision samples, but not for timing: a
+ // linear inverse of chord lengths made endpoint preview speeds wrong by 2–3%.
+ // Integrate |B'(t)| instead, retaining the same Bezier geometry and endpoints.
+ for(let i=1;i<=count;i++)s.push(s.at(-1)+bezArcLength(derivativeCtrl,(i-1)/count,i/count));
+ return {points,s,len:s.at(-1),ctrl:controls,derivativeCtrl};
+}
 function segmentClear(a,b,o){let delta=D(b,a),f=clamp(dot(D(o.p,a),delta)/Math.max(dot(delta,delta),1e-18),0,1);return L(D(V(a,M(delta,f)),o.p))-o.r}
 function clearance(path,obstacles){let min=Infinity;for(let o of obstacles)for(let i=1;i<path.points.length;i++){let d=segmentClear(path.points[i-1],path.points[i],o);min=Math.min(min,d);if(d<0)return d}return min}
 function safeTransfer(st,a,b,t0,t1){let length=L(D(b,a)),q=length*.23,obstacles=[{p:[0,0,0],r:st.radius*1.015},...CAT.bodies.filter(x=>x.system===st.id).map(x=>({p:pos(x),r:x.radius*1.002}))],p=bez(a,V(a,M(t0,q)),D(b,M(t1,q)),b,240);if(clearance(p,obstacles)>=0)return p;let d=U(D(b,a)),frame=dirFrame(d);for(let f of [.18,.4,.85,1.5,3])for(let e of [frame[1],M(frame[1],-1),frame[2],M(frame[2],-1)]){let lift=M(e,Math.max(length*f,st.radius*2)),ctrl=[a,V(a,M(t0,q)),V(mix(a,b,.32),lift),V(mix(a,b,.68),lift),D(b,M(t1,q)),b];let path=bezN(ctrl,400);if(clearance(path,obstacles)>=0)return path}return null}
 function dirFrame(d){d=U(d);let y=U(cross(Math.abs(d[2])>.97?[0,1,0]:[0,0,1],d));return [d,y,U(cross(d,y))]}
 function rot(p,f){return V(V(M(f[0],p[0]),M(f[1],p[1])),M(f[2],p[2]))}
+// A future VTOL ship first rises vertically, then builds tangential velocity.
+// Blend the original ascent angle by altitude and differentiate that same blend;
+// the parked orbit and every later point remain unchanged.
+function verticalAscent(q,v,first,below,above){
+ const radius=L(q),height=radius-N.R,theta0=Math.atan2(first[2],first[1]);
+ const angle=Math.atan2(q[1],q[0]);let delta=angle-theta0;
+ while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;
+ const f=clamp((height-below)/(above-below),0,1),w=sm(f);
+ const radialSpeed=dot(q,v)/Math.max(radius,1e-12),angularSpeed=(q[0]*v[1]-q[1]*v[0])/Math.max(radius*radius,1e-12);
+ const dw=f>0&&f<1?30*f*f*(1-f)*(1-f)*radialSpeed/(above-below):0;
+ const theta=theta0+delta*w,omega=angularSpeed*w+delta*dw,c=Math.cos(theta),s=Math.sin(theta);
+ return {q:[radius*c,radius*s,q[2]],v:[radialSpeed*c-radius*s*omega,radialSpeed*s+radius*c*omega,v[2]]};
+}
 function near(b,dir,arr=false){
  const scale=b.radius/N.R,ts=Math.sqrt(scale**3*N.mass/Math.max(b.mass,1e-15)),center=pos(b);
  const space=Math.min(...CAT.bodies.filter(q=>q.system===b.system&&q.id!==b.id).map(q=>L(D(pos(q),center))-q.radius),L(center)-sys(b.system).radius);
@@ -32,8 +60,10 @@ function near(b,dir,arr=false){
  const fixedDirection=[Math.cos(yaw)*Math.cos(inclination),Math.sin(yaw)*Math.cos(inclination),Math.sin(inclination)];
  const frame=dirFrame(fixedDirection),theta=Math.atan2(last[5],last[4]),sign=arr?-1:1;
  const rows=sample.map(r=>{
-  const q=[r[1]*Math.cos(theta)+r[2]*Math.sin(theta),-r[1]*Math.sin(theta)+r[2]*Math.cos(theta),r[3]];
-  const v=[r[4]*Math.cos(theta)+r[5]*Math.sin(theta),-r[4]*Math.sin(theta)+r[5]*Math.cos(theta),r[6]];
+  let qp=r.slice(1,4),vp=r.slice(4,7);
+  if(r[0]<=N.events[0]){const vertical=verticalAscent(qp,vp,sample[0],Math.min(3,b.radius*.005)/scale,Math.min(60,b.radius*.03)/scale);qp=vertical.q;vp=vertical.v;}
+  const q=[qp[0]*Math.cos(theta)+qp[1]*Math.sin(theta),-qp[0]*Math.sin(theta)+qp[1]*Math.cos(theta),qp[2]];
+  const v=[vp[0]*Math.cos(theta)+vp[1]*Math.sin(theta),-vp[0]*Math.sin(theta)+vp[1]*Math.cos(theta),vp[2]];
   const relative=rot(M(q,scale),frame),derivative=rot(M(v,scale/ts),frame),vel=M(derivative,sign);
   // Arrival traverses the same positions in reverse template time. vel always
   // means physical flight velocity; dRelativeDt means increasing template time.
@@ -44,7 +74,29 @@ function near(b,dir,arr=false){
  return {body:b,arr,rows,cuts,scale,ts,center,frame,portPosition:rows[0].p,portRelative:rows[0].relative,exitDirection:U(rows.at(-1).vel)};
 }
 function interp(arr,key,t){let lo=0,hi=arr.length-1;while(hi-lo>1){let m=(lo+hi)>>1;if(arr[m][key]<=t)lo=m;else hi=m}return [arr[lo],arr[hi],clamp((t-arr[lo][key])/Math.max(arr[hi][key]-arr[lo][key],1e-20),0,1)]}
-function sampleArc(a,x){let lo=0,hi=a.s.length-1;while(hi-lo>1){let m=(lo+hi)>>1;if(a.s[m]<=x)lo=m;else hi=m}let u=clamp((x-a.s[lo])/Math.max(a.s[hi]-a.s[lo],1e-18),0,1);if(a.ctrl){let t=(lo+u)/(a.points.length-1);return{p:bezPoint(a.ctrl,t),dir:U(bezDerivative(a.ctrl,t))}}return {p:mix(a.points[lo],a.points[hi],u),dir:U(D(a.points[hi],a.points[lo]))}}
+function sampleArc(a,x){
+ if(a.points.length===2){const delta=D(a.points[1],a.points[0]),u=clamp(x/Math.max(a.len,1e-18),0,1),relative=M(delta,u);return{p:u===0?a.points[0].slice():u===1?a.points[1].slice():V(a.points[0],relative),dir:U(delta),relative};}
+ x=clamp(x,0,a.len);let lo=0,hi=a.s.length-1;
+ while(hi-lo>1){let m=(lo+hi)>>1;if(a.s[m]<=x)lo=m;else hi=m}
+ const u=clamp((x-a.s[lo])/Math.max(a.s[hi]-a.s[lo],1e-18),0,1);
+ if(a.ctrl){
+  const count=a.points.length-1,base=lo/count,target=x-a.s[lo];
+  const derivativeCtrl=a.derivativeCtrl||a.ctrl.slice(1).map((p,i)=>M(D(p,a.ctrl[i]),a.ctrl.length-1));
+  let lower=base,upper=hi/count,t=lerp(lower,upper,u);
+  const tolerance=Math.max(1e-10,32*Number.EPSILON*Math.max(1,Math.abs(x)));
+  // The table only brackets t. Solve the true within-cell arc length so that
+  // dB/ds has unit magnitude, including at the near/system stage boundaries.
+  for(let i=0;i<8;i++){
+   const error=bezArcLength(derivativeCtrl,base,t)-target;
+   if(Math.abs(error)<=tolerance)break;
+   if(error>0)upper=t;else lower=t;
+   const speed=L(bezPoint(derivativeCtrl,t)),candidate=t-error/Math.max(speed,1e-18);
+   t=candidate>lower&&candidate<upper?candidate:(lower+upper)/2;
+  }
+  return {p:bezPoint(a.ctrl,t),dir:U(bezPoint(derivativeCtrl,t))};
+ }
+ return {p:mix(a.points[lo],a.points[hi],u),dir:U(D(a.points[hi],a.points[lo]))};
+}
 
 // Cubic Hermite interpolation makes rendered positions and nose direction use
 // the same continuous curve. Small body-relative coordinates preserve precision
@@ -59,6 +111,28 @@ function sampleNear(rows,t,arr=false){
 }
 // Finite acceleration in route coordinate; max effective speed for warp is fictional.
 function motion(len,v0,v1,vmax,acc){v0=Math.max(0,v0);v1=Math.max(0,v1);if(len<1e-8)return{duration:0,state:()=>({s:0,v:0})};let peak=Math.min(vmax,Math.sqrt(Math.max(0,acc*len+(v0*v0+v1*v1)/2)));peak=Math.max(peak,v0,v1);let up=(peak-v0)/acc,down=(peak-v1)/acc,a=(v0+peak)*up/2,b=(v1+peak)*down/2;if(a+b>len*(1+1e-8)){let t=2*len/Math.max(v0+v1,.00001);return{duration:t,state:x=>({s:len*clamp(x/t,0,1),v:lerp(v0,v1,clamp(x/t,0,1))})}}let mid=Math.max(0,(len-a-b)/Math.max(peak,1e-12)),duration=up+mid+down;return{duration,state:t=>{t=clamp(t,0,duration);if(t<up)return{s:v0*t+.5*acc*t*t,v:v0+acc*t};if(t<up+mid)return{s:a+peak*(t-up),v:peak};let z=t-up-mid;return{s:clamp(a+peak*mid+peak*z-.5*acc*z*z,0,len),v:Math.max(v1,peak-acc*z)}}}}
+// Spatial time compression keeps the first frames outside a planet close to
+// that planet. Both endpoint derivatives match the neighbouring preview stages.
+function exponentialK(slope){
+ slope=clamp(slope,1e-28,70);let lo=-80,hi=80;
+ for(let i=0;i<64;i++){const k=(lo+hi)/2,value=Math.abs(k)<1e-8?1:k/Math.expm1(k);if(value>slope)lo=k;else hi=k}
+ return(lo+hi)/2;
+}
+function exponentialPart(k,u){return Math.abs(k)<1e-7?u:Math.expm1(k*u)/Math.expm1(k)}
+function displayFraction(s,u){
+ if(u<=0)return 0;if(u>=1)return 1;
+ const a=exponentialPart(s.displayK0??0,u)**(s.displayPower0??1),b=exponentialPart(s.displayK1??0,1-u)**(s.displayPower1??1);
+ return a/(a+b);
+}
+function nearTimeFraction(s,u){
+ const a=s.displayTimeSlope0??1,b=s.displayTimeSlope1??1,u2=u*u,u3=u2*u;
+ return clamp(-2*u3+3*u2+(u3-2*u2+u)*a+(u3-u2)*b,0,1);
+}
+function timeAtDistance(motion,distance){
+ if(distance<=0)return 0;const end=motion.state(motion.duration).s;if(distance>=end)return motion.duration;
+ let lo=0,hi=motion.duration;for(let i=0;i<50;i++){const mid=(lo+hi)/2;if(motion.state(mid).s<distance)lo=mid;else hi=mid}
+ return(lo+hi)/2;
+}
 function build(a,b,use=true){if(a.id===b.id)throw Error('请选择不同的出发地和目的地');const A=sys(a.system),B=sys(b.system),same=A.id===B.id,pa=pos(a),pb=pos(b);let route=same?[]:shortest(A,B,use),stages=[],elapsed=0,dist=0,vid=0;function push(s){s.t0=elapsed;s.d0=dist;s.v0=vid;elapsed+=s.duration;dist+=s.length;vid+=s.preview;s.t1=elapsed;s.d1=dist;s.v1=vid;stages.push(s)}
  let outDir,inDir,da,db,ctrlA,ctrlB,exit,entry;
  if(same){let delta=D(pb,pa),dir=U(delta),lift=U(cross(dir,[0,1,.1]));if(L(cross(dir,[0,1,.1]))<.1)lift=[0,0,1];let q=L(delta)*.27;ctrlA=V(V(pa,M(dir,q)),M(lift,q*.7));ctrlB=V(V(pb,M(dir,-q)),M(lift,q*.7));outDir=U(D(ctrlA,pa));inDir=U(D(pb,ctrlB));}
@@ -66,7 +140,7 @@ function build(a,b,use=true){if(a.id===b.id)throw Error('请选择不同的出�
  const dep=near(a,outDir),arr=near(b,inDir,true),nr=dep.rows,ar=arr.rows;
  outDir=dep.exitDirection;inDir=arr.exitDirection;
  function nearStages(track,bb,arrival){let rs=track.rows,c=track.cuts.slice(),names=arrival?['引力区接近','轨道捕获制动','停泊轨道','下降着陆']:['地表起飞','进入停泊轨道','轨道逃逸加速','开放逃逸轨迹'];if(arrival)c.reverse();for(let i=0;i<4;i++){let t0=c[i],t1=c[i+1],lo=Math.min(t0,t1),hi=Math.max(t0,t1),p=[...rs.filter(r=>r.t>=lo-1e-5&&r.t<=hi+1e-5)];if(p.length<2)p=[rs[0],rs.at(-1)];if(arrival)p.reverse();let path=arc(p.map(r=>r.p));push({nearArc0:p[0].arc,track,phaseIndex:i,kind:'near',body:bb,system:sys(bb.system),arr:arrival,rows:rs,nearStart:t0,nearEnd:t1,path,length:path.len,duration:Math.abs(t1-t0),preview:(arrival?[12,10,12,22]:[22,12,10,12])[i],title:((i===0&&!arrival&&gas(bb))?'浮空港离港':(i===3&&arrival&&gas(bb))?'浮空港降落':names[i]),mode:'聚变推进',target:arrival&&i===3?bb.name+port(bb):names[i],voice:arrival?`正在执行${bb.name}${names[i]}，请保持预定轨迹。`:`${bb.name}，${names[i]}。曲率引擎保持锁止。`})}}
- function transfer(s,from,to,tan0,tan1,v0,v1,title,body0,body1,zoom0,zoom1){let p=safeTransfer(s,from,to,tan0,tan1);if(!p)throw Error('当前星表相位无法生成安全转移路线，请换用其他航点。');let mot=motion(p.len,v0,v1,.02*C,.009);push({kind:'system',system:s,path:p,motion:mot,duration:mot.duration,length:p.len,preview:same?28:12,title,mode:'反物质推进',target:body1?body1.name+' 接近区':'曲率准入边界',voice:`${title}，保持规划转移航线。曲率引擎锁止。`,body0,body1,zoom0,zoom1})}
+ function transfer(s,from,to,tan0,tan1,v0,v1,title,body0,body1,zoom0,zoom1){let p=safeTransfer(s,from,to,tan0,tan1);if(!p)throw Error('当前星表相位无法生成安全转移路线，请换用其他航点。');let mot=motion(p.len,v0,v1,.02*C,.009);push({kind:'system',system:s,path:p,motion:mot,duration:mot.duration,length:p.len,preview:same?32:22,title,mode:'反物质推进',target:body1?body1.name+' 接近区':'曲率准入边界',voice:`${title}，保持规划转移航线。曲率引擎锁止。`,body0,body1,zoom0,zoom1})}
  nearStages(dep,a,false);
  const p0=nr.at(-1).p,p1=ar.at(-1).p,v0=nr.at(-1).v,v1=ar.at(-1).v,k0=nr.at(-1).k,k1=ar.at(-1).k;
  if(same){transfer(A,p0,p1,outDir,inDir,v0,v1,'恒星系内转移',a,b,k0,k1)}else{
@@ -77,15 +151,36 @@ function build(a,b,use=true){if(a.id===b.id)throw Error('请选择不同的出�
  }
  nearStages(arr,b,true);
  const factor=164/vid;vid=0;for(const s of stages){s.preview*=factor;s.v0=vid;vid+=s.preview;s.v1=vid}
+ const harmonic=(a,b)=>2*a*b/(a+b);
+ for(let i=0;i<stages.length;i++){const s=stages[i];if(s.kind!=='near')continue;const rate=s.duration/s.preview,left=stages[i-1],right=stages[i+1];
+  s.displayTimeSlope0=left?.kind==='near'?harmonic(left.duration/left.preview,rate)/rate:1;
+  s.displayTimeSlope1=right?.kind==='near'?harmonic(right.duration/right.preview,rate)/rate:1;
+ }
+ const joinRates=stages.slice(1).map((right,i)=>{const left=stages[i];
+  if(left.kind==='near')return sampleNear(left.rows,left.nearEnd,left.arr).v*left.duration/left.preview;
+  if(right.kind==='near')return sampleNear(right.rows,right.nearStart,right.arr).v*right.duration/right.preview;
+  if(left.kind==='jump'||right.kind==='jump')return 0;
+  if(left.kind==='system'||right.kind==='system')return boundary((left.kind==='system'?left:right).system)*.05;
+  return Math.min(left.motion.state(left.duration).v*left.duration/left.preview,right.motion.state(0).v*right.duration/right.preview);
+ });
+ for(let i=0;i<stages.length;i++){const s=stages[i];if(s.kind!=='system'&&s.kind!=='warp')continue;
+  const r0=(joinRates[i-1]??0)*s.preview/s.length,r1=(joinRates[i]??0)*s.preview/s.length;
+  s.displayPower0=r0<=0?2:1;s.displayPower1=r1<=0?2:1;
+  s.displayK0=r0>0?exponentialK(r0):null;s.displayK1=r1>0?exponentialK(r1):null;
+  if(s.displayK0===null&&s.displayK1===null){s.displayK0=4;s.displayK1=4;}
+  else if(s.displayK0===null)s.displayK0=Math.max(0,s.displayK1)/2;
+  else if(s.displayK1===null)s.displayK1=Math.max(0,s.displayK0)/2;
+ }
  return {a,b,A,B,same,route,stages,departureTrack:dep,arrivalTrack:arr,duration:elapsed,distance:dist,preview:vid,jumps:stages.filter(s=>s.kind==='jump').length,span:same?L(D(pb,pa)):L(D(A.xyz,B.xyz))*LY};
 }
 function state(m,t){
  t=clamp(t,0,m.preview);
  let j=m.stages.findIndex(s=>t<s.v1);if(j<0)j=m.stages.length-1;
- const s=m.stages[j],u=t>=m.preview-1e-8?1:clamp((t-s.v0)/s.preview,0,1),dt=s.duration*u;
- let p,dir,v,k,local,relativePosition=null,relativeVelocity=null,heightKm=null,progress=0;
+ const s=m.stages[j],u=t>=m.preview-1e-8?1:clamp((t-s.v0)/s.preview,0,1);
+ const dt=s.kind==='system'||s.kind==='warp'?timeAtDistance(s.motion,s.length*displayFraction(s,u)):s.duration*(s.kind==='near'?nearTimeFraction(s,u):u);
+ let p,dir,v,k,local,relativePosition=null,relativeVelocity=null,segmentRelativePosition=null,heightKm=null,progress=0;
  if(s.kind==='near'){
-  const q=sampleNear(s.rows,lerp(s.nearStart,s.nearEnd,u),s.arr);
+  const q=sampleNear(s.rows,lerp(s.nearStart,s.nearEnd,s.duration?dt/s.duration:u),s.arr);
   relativePosition=q.relative;relativeVelocity=q.velocity;p=V(s.track.center,q.relative);dir=q.dir;v=q.v;k=q.k;
   heightKm=Math.max(0,L(q.relative)-s.body.radius);
   progress=clamp(Math.abs(q.arc-s.nearArc0),0,s.length);if(u===0)progress=0;if(u===1)progress=s.length;local=true;
@@ -98,6 +193,7 @@ function state(m,t){
  }else{
   const mo=s.motion.state(dt),res=sampleArc(s.path,mo.s/(s.kind==='warp'?LY:1));
   p=res.p;dir=res.dir;v=mo.v;progress=mo.s;local=s.kind==='system';
+  if(s.kind==='warp'&&res.relative)segmentRelativePosition=M(res.relative,LY);
   if(local){
    const wide=Math.max(s.zoom0,s.zoom1,s.length/450);
    k=u<.5?logmix(s.zoom0,wide,sm(u*2)):logmix(wide,s.zoom1,sm((u-.5)*2));
@@ -110,7 +206,7 @@ function state(m,t){
  const atEnd=t>=m.preview-1e-8,az=v>1e-10?(Math.atan2(dir[1],dir[0])*180/Math.PI+360)%360:null;
  const el=v>1e-10?Math.atan2(dir[2],Math.hypot(dir[0],dir[1]))*180/Math.PI:null;
  const world=local?V(s.system.xyz,M(p,1/LY)):p;
- return{m,j,s,u,dt,t,p,dir,v,k,local,relativePosition,relativeVelocity,heightKm,
+ return{m,j,s,u,displayU:u,physicalU:s.duration?dt/s.duration:u,dt,t,p,dir,v,k,local,relativePosition,relativeVelocity,segmentRelativePosition,heightKm,
   radial:relativePosition?U(relativePosition):null,
   phase:s.kind==='near'?(s.arr?'arrival':'departure'):s.kind,
   elapsed:s.t0+dt,progress,remain:atEnd?0:Math.max(0,m.distance-s.d0-progress),next:Math.max(0,s.length-progress),world,az,el,atEnd};
@@ -120,4 +216,4 @@ function getNearForBody(m,arrival=false){return arrival?m.arrivalTrack:m.departu
 
 export { CAT,N,AU,LY,C,YR,DAY,clamp,lerp,sm,V,D,M,dot,L,U,cross,mix,logmix,
  hash,rng,sys,body,gas,port,pos,boundary,gates,shortest,arc,bez,bezN,
- sampleArc,sampleNear,dirFrame,rot,motion,near,build,state,getNearForBody };
+ sampleArc,sampleNear,dirFrame,rot,motion,near,build,state,getNearForBody,displayFraction,timeAtDistance };
