@@ -7,14 +7,14 @@ const $=id=>document.getElementById(id),el=(tag,cls,text)=>{const a=document.cre
 let renderer;
 try{renderer=new PlanetRenderer($('universe'))}catch(e){$('fatalMessage').textContent='图形画布无法启动：'+e.message;$('fatalError').classList.remove('hidden');$('loading').classList.add('loaded');$('retryButton').onclick=()=>location.reload();throw e}
 const worlds=new PlanetStore();
-let mission=null,flightTime=0,playing=false,phase='ready',overview=false,lastFrame=0,lastHud=0,runToken=0,planToken=0,said=new Set(),recording=false,selected='proxb',category='recommended',recipe=null,worldState='idle',originReady=Promise.resolve(),cameraResult=null,toastTimer=0,frameCount=0,archiveSeq=0,broken=false;
+let mission=null,flightTime=0,playing=false,phase='ready',overview=false,lastFrame=0,lastHud=0,runToken=0,planToken=0,said=new Set(),recording=false,selected='proxb',category='recommended',recipe=null,worldState='idle',originReady=Promise.resolve(),cameraResult=null,toastTimer=0,frameCount=0,archiveSeq=0,broken=false,routeBlocked=false;
 const voice=new NavigatorVoice({onCaption:text=>$('caption').textContent=text,onAvailability:v=>{$('voiceInfo').textContent=v.available?`当前声线：${v.voiceName}`:'当前设备未提供可用普通话声线 · 字幕可用'},onBusy:busy=>$('voiceButton').classList.toggle('speaking',busy)});
 function distance(km,full=false){if(km>=.01*LY)return `${(km/LY).toFixed(km<LY?3:2)} 光年`;if(km>=.1*AU)return `${(km/AU).toFixed(2)} AU`;if(km>=10000)return `${(km/10000).toFixed(km>1e7?0:1)} 万公里`;if(km>=1)return `${Math.round(km).toLocaleString('zh-CN')} ${full?'公里':'km'}`;return `${Math.max(0,Math.round(km*1000))} m`}
 function duration(s){if(s>=YR){const y=Math.floor(s/YR),m=Math.round((s/YR-y)*12);return `${y+Math.floor(m/12)}年${m%12?m%12+'个月':''}`}if(s>=DAY)return `${Math.floor(s/DAY)}天${Math.floor(s%DAY/3600)?Math.floor(s%DAY/3600)+'小时':''}`;if(s>=3600)return `${Math.floor(s/3600)}小时${Math.floor(s%3600/60)}分`;return `${Math.max(1,Math.ceil(s/60))}分钟`}
 function date(s){const d=new Date(Date.UTC(2684,0,1,8)+s*1000);return `${d.getUTCFullYear()}年${d.getUTCMonth()+1}月${d.getUTCDate()}日`}
 function timer(t){return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`}
 function showToast(t){if(recording)return;$('toast').textContent=t;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3400)}
-function pause(){playing=false;runToken++;voice.cancel();if(phase==='intro')phase='ready';$('playLabel').textContent=phase==='ready'?'开始导航':phase==='arrived'?'再次航行':'继续航行';$('playButton').classList.add('paused');$('playButton').querySelector('.play-symbol').textContent='▶'}
+function pause(){playing=false;runToken++;voice.cancel();if(phase==='intro')phase='ready';$('playLabel').textContent=routeBlocked?'重新选择航线':phase==='ready'?'开始导航':phase==='arrived'?'再次航行':'继续航行';$('playButton').classList.add('paused');$('playButton').querySelector('.play-symbol').textContent='▶'}
 function openSheet(id){pause();for(const d of document.querySelectorAll('dialog[open]'))d.close();$(id).showModal();}
 function setPlaying(){playing=true;lastFrame=0;$('playLabel').textContent='暂停航行';$('playButton').classList.remove('paused');$('playButton').querySelector('.play-symbol').textContent='Ⅱ'}
 function prepareDestination(m,token){
@@ -23,7 +23,7 @@ function prepareDestination(m,token){
 }
 async function plan(from,to){
  const a=body(from),b=body(to);if(!a||!b)throw Error('请选择星表中存在的两个天体');
- const next=build(a,b,true);pause();mission=next;selected=to;flightTime=0;phase='ready';overview=false;said.clear();const token=++planToken;recipe=makeRecipe(b);worldState='idle';renderer.setRecipe(a.id,makeRecipe(a));renderer.setRecipe(b.id,recipe);renderer.setMission(mission);
+ const next=build(a,b,true);routeBlocked=false;pause();mission=next;selected=to;flightTime=0;phase='ready';overview=false;said.clear();const token=++planToken;recipe=makeRecipe(b);worldState='idle';renderer.setRecipe(a.id,makeRecipe(a));renderer.setRecipe(b.id,recipe);renderer.setMission(mission);
  $('timeline').max=mission.preview;$('timeline').value=0;$('caption').textContent=voice.intro(mission);$('playLabel').textContent='开始导航';$('playButton').classList.remove('paused');$('overviewButton').querySelector('span').textContent='全览';$('originSelect').value=a.id;
  const strip=$('routeStripSegments');strip.replaceChildren();for(const s of mission.stages){const i=el('i');i.style.height=`${s.preview/mission.preview*100}%`;i.style.background=s.kind==='warp'?'#36c796':s.kind==='jump'?'#ae9bed':'#80a6cd';strip.append(i)}
  const chapters=$('chapterButtons');chapters.replaceChildren();const examples=[['起飞',0],['入轨',mission.stages.find(s=>s.kind==='near'&&!s.arr&&s.phaseIndex===1)?.v0],['离轨',mission.stages.find(s=>s.kind==='near'&&!s.arr&&s.phaseIndex===2)?.v0],['远航',mission.stages.find(s=>s.kind==='warp'||s.kind==='system')?.v0],['到港',mission.stages.find(s=>s.kind==='near'&&s.arr)?.v0],['着陆',mission.stages.at(-1).v0]];
@@ -31,7 +31,7 @@ async function plan(from,to){
  originReady=worlds.prepare(a).then(r=>{if(token===planToken)renderer.setRecipe(a.id,r)});prepareDestination(mission,token);updateHUD(state(mission,0));
 }
 async function start(){
- if(!mission)return;if(playing){pause();return}if(phase==='arrived'){flightTime=0;phase='ready';said.clear();renderer.setMission(mission)}
+ if(!mission)return;if(routeBlocked){openRoutePicker();return}if(playing){pause();return}if(phase==='arrived'){flightTime=0;phase='ready';said.clear();renderer.setMission(mission)}
  if(phase==='ready'){
   const token=++runToken;phase='intro';setPlaying();$('playLabel').textContent='准备出发';$('caption').textContent=voice.intro(mission);
   const speech=voice.speak(voice.intro(mission),{interrupt:true});
@@ -44,7 +44,7 @@ async function start(){
  }else{phase='flight';setPlaying();$('caption').textContent=voice.stage(state(mission,flightTime))}
 }
 function announce(n){if(said.has(n.j))return;said.add(n.j);voice.speak(voice.stage(n),{interrupt:true});}
-function seek(t){pause();flightTime=clamp(t,0,mission.preview);phase=flightTime<=0?'ready':flightTime>=mission.preview?'arrived':'flight';said=new Set(mission.stages.map((s,i)=>s.v0<=flightTime?i:null).filter(x=>x!==null));$('caption').textContent=phase==='ready'?voice.intro(mission):phase==='arrived'?voice.arrival(mission):voice.stage(state(mission,flightTime));$('playLabel').textContent=phase==='ready'?'开始导航':phase==='arrived'?'再次航行':'继续航行';updateHUD(state(mission,flightTime));}
+function seek(t){pause();flightTime=clamp(t,0,mission.preview);phase=flightTime<=0?'ready':flightTime>=mission.preview?'arrived':'flight';said=new Set(mission.stages.map((s,i)=>s.v0<=flightTime?i:null).filter(x=>x!==null));$('caption').textContent=phase==='ready'?voice.intro(mission):phase==='arrived'?voice.arrival(mission):voice.stage(state(mission,flightTime));$('playLabel').textContent=routeBlocked?'重新选择航线':phase==='ready'?'开始导航':phase==='arrived'?'再次航行':'继续航行';updateHUD(state(mission,flightTime));}
 function updateHUD(n){
  const ground=phase==='ready'||phase==='intro',done=phase==='arrived',s=n.s;
  $('instructionEyebrow').textContent=ground?(phase==='intro'?'出港检查 · 全员就位':'航线已规划'):done?'航程结束':s.kind==='warp'?'曲率航道已接入':s.kind==='jump'?'虫洞接驳':'保持规划航迹';
@@ -72,6 +72,12 @@ function tick(now){
 }
 function resize(){const r=$('app').getBoundingClientRect();renderer.resize(r.width,r.height)}
 function populateOrigins(){const val=$('originSelect').value||'earth';$('originSelect').replaceChildren();for(const s of CAT.systems){const group=el('optgroup');group.label=s.name;for(const b of CAT.bodies.filter(b=>b.system===s.id)){const o=el('option','',b.name);o.value=b.id;group.append(o)}$('originSelect').append(group)}$('originSelect').value=val}
+function openRoutePicker(){
+ if(!mission)return;
+ populateOrigins();
+ if(!routeBlocked){$('originSelect').value=mission.a.id;selected=mission.b.id;$('destinationSearch').value='';}
+ $('routeError').textContent='';results();openSheet('routeDialog');
+}
 function bodyType(b){if(!b.real)return'小说虚构';if(b.radius<30)return'小天体';if(gas(b))return b.estimatedType?'气体包层推断':'气态 / 冰巨行星';if(b.parent)return'天然卫星';if(b.system!=='sol')return'系外行星 · 表面未知';return b.style==='ice'?'冰质天体':'岩石天体'}
 function results(){
  const q=$('destinationSearch').value.trim().toLowerCase(),preferred=['earth','moon','mars','jupiter','europa','titan','proxb','trape','lhsb','55e','bennu','blue'];let list=CAT.bodies.filter(b=>b.id!==$('originSelect').value);
@@ -79,7 +85,12 @@ function results(){
  const host=$('destinationResults');host.replaceChildren();for(const b of list){const button=el('button','destination-card'+(selected===b.id?' selected':''));const orb=el('span','mini-planet'),r=makeRecipe(b);orb.style.background=`radial-gradient(at 30% 22%,${r.palette.at(-1)},${r.palette[1]},${r.palette[0]})`;button.append(orb);const copy=el('span');copy.append(el('b','',b.name),el('small','',`${sys(b.system).name} · ${bodyType(b)}`));button.append(copy);if(selected===b.id)button.append(el('i','check','✓'));button.onclick=()=>{archiveSeq++;selected=b.id;results()};host.append(button)}
  if(!list.length)host.append(el('p','small-note','本地星表中没有匹配结果。可用天文学名称查询 NASA 星表。'));
  const chosen=body(selected);$('selectedDestination').replaceChildren();if(chosen){$('selectedDestination').append('目的地：',el('strong','',chosen.name));if(chosen.system!=='sol')$('selectedDestination').append(` · 距太阳约 ${sys(chosen.system).ly?.toFixed(2)||'未知'} 光年`)}
- $('archiveSearch').classList.toggle('hidden',!q||q.length<2);$('confirmRoute').disabled=!chosen||chosen.id===$('originSelect').value;
+ const same=chosen?.id===$('originSelect').value;
+ if(same&&!routeBlocked){routeBlocked=true;pause();}
+ $('routeError').textContent=same?'出发地和目的地不能相同，请重新选择。':'';
+ const keep=$('keepRoute');keep.classList.toggle('hidden',!routeBlocked);
+ if(routeBlocked)keep.textContent=`保留原航线：${mission.a.name} → ${mission.b.name}`;
+ $('archiveSearch').classList.toggle('hidden',!q||q.length<2);$('confirmRoute').disabled=!chosen||same;
 }
 function showPlanetInfo(open=true){
  if(!mission)return;const b=mission.b,r=recipe||makeRecipe(b),s=sys(b.system);$('planetTitle').textContent=b.name;
@@ -88,7 +99,7 @@ function showPlanetInfo(open=true){
  const card=$('planetGeneration');card.replaceChildren();const loaded=worldState==='ready';card.append(el('strong','',loaded?'目的地已准备好':worldState==='fallback'?'即时模型已就绪':'正在准备目的地'));card.append(loaded?(r.saved===false?'已在本次航行中生成，设备未允许持久缓存。':'已生成固定配方与表面材质，下次可从本机缓存复用。'):worldState==='fallback'?'细化生成不可用，当前使用固定种子的基础模型。':'纹理在后台生成，出发与航行动画继续运行。');if(open)openSheet('planetDialog');
 }
 function fatal(e){broken=true;playing=false;voice.cancel();$('fatalMessage').textContent=`${e.message||e}。请使用支持 WebGL 2 的现代浏览器，或开启设备的硬件加速。`;$('fatalError').classList.remove('hidden');$('loading').classList.add('loaded');console.error(e)}
-$('playButton').onclick=()=>start().catch(e=>{pause();showToast(e.message)});$('routeButton').onclick=()=>{populateOrigins();$('originSelect').value=mission.a.id;selected=mission.b.id;$('destinationSearch').value='';$('routeError').textContent='';results();openSheet('routeDialog')};
+$('playButton').onclick=()=>start().catch(e=>{pause();showToast(e.message)});$('routeButton').onclick=openRoutePicker;
 $('moreButton').onclick=()=>openSheet('moreDialog');$('exitButton').onclick=()=>{pause();seek(0);showToast('已返回出发港')};$('overviewButton').onclick=()=>{overview=!overview;$('overviewButton').querySelector('span').textContent=overview?'跟随':'全览';$('overviewButton').setAttribute('aria-label',overview?'返回跟随视角':'全览航线')};
 $('voiceButton').onclick=()=>{voice.setEnabled(!voice.enabled);$('voiceButton').classList.toggle('muted',!voice.enabled);$('voiceButton').setAttribute('aria-label',voice.enabled?'关闭语音播报':'开启语音播报');showToast(voice.enabled?(voice.available?'语音播报已开启':'当前设备没有普通话声线，继续显示字幕'):'语音已关闭，字幕保留')};
 $('recordButton').onclick=()=>{recording=!recording;$('app').classList.toggle('recording',recording);$('recordState').textContent=recording?'已开启':'关闭';if(recording)$('moreDialog').close()};$('fullscreenButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('app').requestFullscreen)await $('app').requestFullscreen();else showToast('当前浏览器不支持网页全屏，可使用浏览器全屏模式');$('moreDialog').close();resize()}catch{showToast('浏览器未允许全屏，竖屏视图仍可录制')}};
@@ -96,7 +107,8 @@ $('restartButton').onclick=()=>{seek(0);$('moreDialog').close()};$('timeline').o
 $('feedbackForm').onsubmit=e=>{e.preventDefault();let link;try{link=new URL($('feedbackSource').value)}catch{return}if(!['https:','http:'].includes(link.protocol)){showToast('请填写可访问的资料网页链接');return}const r=recipe||makeRecipe(mission.b),bodyText=`天体：${mission.b.name} (${mission.b.id})\n模型版本：${r.version} / ${r.publishedRevision}\n生成种子：${r.seed}\n修正项目：${$('feedbackField').value}\n\n建议：\n${$('feedbackText').value.trim()}\n\n依据：\n${link.href}\n\n当前模型说明：${r.appearanceStatus}\n${r.constraint}\n\n此建议需要维护者核对来源并审核；不自动改变当前航程。`;const url=new URL('https://github.com/qcya/qcya_ovo-file/issues/new');url.searchParams.set('title',`[星际地图修正] ${mission.b.name} · ${$('feedbackField').value}`);url.searchParams.set('body',bodyText);window.open(url.href,'_blank','noopener,noreferrer')};
 $('exportRecipe').onclick=()=>{const r=recipe||makeRecipe(mission.b),blob=new Blob([JSON.stringify(portableRecipe(r),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=`xinghai-${mission.b.id.replace(/[^a-zA-Z0-9_-]/g,'_')}-recipe.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('destinationSearch').oninput=()=>{archiveSeq++;selected='';$('archiveMessage').textContent='';results()};$('originSelect').onchange=results;for(const b of document.querySelectorAll('[data-category]'))b.onclick=()=>{category=b.dataset.category;for(const q of document.querySelectorAll('[data-category]'))q.classList.toggle('selected',q===b);results()};
-$('confirmRoute').onclick=async()=>{try{await plan($('originSelect').value,selected);$('routeDialog').close()}catch(e){$('routeError').textContent=e.message}};
+$('confirmRoute').onclick=async()=>{try{await plan($('originSelect').value,selected);$('routeDialog').close()}catch(e){routeBlocked=true;pause();results();$('routeError').textContent=e.message}};
+$('keepRoute').onclick=()=>{routeBlocked=false;pause();$('routeDialog').close()};
 $('archiveSearch').onclick=async()=>{const q=$('destinationSearch').value.trim(),request=++archiveSeq;$('archiveSearch').disabled=true;$('archiveMessage').textContent='正在查询 NASA 系外行星档案…';try{const found=await searchArchive(q),r=await addArchiveResults(found,worlds);if(request!==archiveSeq||$('destinationSearch').value.trim()!==q||!$('routeDialog').open)return;if(!r.bodies.length){$('archiveMessage').textContent='未找到符合范围与坐标要求的天体。请使用星表中的英文名称，例如 GJ 1214 b。';return}populateOrigins();selected=r.bodies[0].id;category='all';results();$('archiveMessage').textContent=`已加入 ${r.added} 个天体${r.saved?'并保存到本机':''}。地形将在航行时生成；未测定的物理参数会注明。`}catch(e){if(request===archiveSeq)$('archiveMessage').textContent=e.message}finally{$('archiveSearch').disabled=false}};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right)d.close()}});
 $('retryButton').onclick=()=>location.reload();window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{lastFrame=0;if(document.hidden&&playing)pause()});document.addEventListener('keydown',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();start()}});
