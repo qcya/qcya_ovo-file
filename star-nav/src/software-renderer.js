@@ -4,6 +4,30 @@ const V=a=>new THREE.Vector3().fromArray(a);
 const clip=x=>Math.max(0,Math.min(1,x));
 const colorRGB=c=>{const rgb=c.clone().convertLinearToSRGB();return[rgb.r*255,rgb.g*255,rgb.b*255]};
 const rgba=(c,a=1)=>`rgba(${c.map(v=>Math.max(0,Math.min(255,Math.round(v)))).join(',')},${a})`;
+const smooth=x=>{x=clip(x);return x*x*(3-2*x)};
+
+// Fixed, periodic multiscale fields are generated once, then sampled in world
+// kilometres. Zooming changes sampling density, never the underlying terrain.
+function fieldTile(seed,size=256){
+ const data=new Float32Array(size*size);let random=seed>>>0,total=0,weight=.53;
+ for(const cells of [4,8,16,32,64,128]){
+  const grid=new Float32Array(cells*cells);for(let i=0;i<grid.length;i++){random=(Math.imul(random,1664525)+1013904223)>>>0;grid[i]=random/4294967296;}
+  for(let y=0;y<size;y++){const fy=y/size*cells,y0=Math.floor(fy),by=(y0+1)%cells,vy=smooth(fy-y0);for(let x=0;x<size;x++){const fx=x/size*cells,x0=Math.floor(fx),bx=(x0+1)%cells,vx=smooth(fx-x0),a=grid[y0*cells+x0]*(1-vx)+grid[y0*cells+bx]*vx,b=grid[by*cells+x0]*(1-vx)+grid[by*cells+bx]*vx;data[y*size+x]+=(a*(1-vy)+b*vy)*weight;}}
+  total+=weight;weight*=.49;
+ }
+ for(let i=0;i<data.length;i++)data[i]/=total;return{width:size,height:size,data};
+}
+function sampleField(field,u,v){
+ const x=(u-Math.floor(u))*field.width,y=(v-Math.floor(v))*field.height,x0=Math.floor(x),y0=Math.floor(y),x1=(x0+1)%field.width,y1=(y0+1)%field.height,fx=x-x0,fy=y-y0,d=field.data;
+ return(d[y0*field.width+x0]*(1-fx)+d[y0*field.width+x1]*fx)*(1-fy)+(d[y1*field.width+x0]*(1-fx)+d[y1*field.width+x1]*fx)*fy;
+}
+function mipChain(texture){
+ const levels=[texture];let source=texture;
+ while(source.width>1&&source.height>1){const width=Math.max(1,source.width>>1),height=Math.max(1,source.height>>1),data=new Uint8ClampedArray(width*height*4),sw=source.width;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const dst=(y*width+x)*4,a=(y*2*sw+x*2)*4,b=a+4,c=a+sw*4,d=c+4;for(let k=0;k<4;k++)data[dst+k]=(source.data[a+k]+source.data[b+k]+source.data[c+k]+source.data[d+k])*.25;}
+  source={width,height,data};levels.push(source);
+ }return{...texture,levels};
+}
 
 function clipSegment(a,b,matrix){
  const p=new THREE.Vector4(a.x,a.y,a.z,1).applyMatrix4(matrix),q=new THREE.Vector4(b.x,b.y,b.z,1).applyMatrix4(matrix);
@@ -24,7 +48,8 @@ export class SoftwareRenderer {
   this.domElement=canvas;this.context=canvas.getContext('2d',{alpha:false});
   if(!this.context)throw new Error('当前浏览器无法建立图形画布');
   this.pixelRatio=1;this.width=540;this.height=960;this.info={render:{calls:0,triangles:0}};this.capabilities={getMaxAnisotropy:()=>1};
-  this.buffer=document.createElement('canvas');this.bufferContext=this.buffer.getContext('2d',{willReadFrequently:true});this.textureCache=new WeakMap();
+  this.buffer=document.createElement('canvas');this.bufferContext=this.buffer.getContext('2d',{willReadFrequently:true});this.textureCache=new WeakMap();this.surfaceFields=new Map();this.rayCache=null;
+  this.meshBuffer=document.createElement('canvas');this.meshContext=this.meshBuffer.getContext('2d');this.meshDepth=null;
  }
  setPixelRatio(value){this.pixelRatio=Math.min(value,1.5)}
  setSize(w,h){this.width=w;this.height=h;this.domElement.width=Math.round(w*this.pixelRatio);this.domElement.height=Math.round(h*this.pixelRatio)}
@@ -32,13 +57,21 @@ export class SoftwareRenderer {
  dispose(){}
  texturePixels(texture){
   if(!texture)return null;const im=texture.image;if(!im)return null;
-  if(im.data&&im.width)return{data:im.data,width:im.width,height:im.height};
-  if(!im.complete||!im.naturalWidth)return null;
   if(this.textureCache.has(texture))return this.textureCache.get(texture);
+  if(im.data&&im.width){const result=mipChain({data:im.data,width:im.width,height:im.height});this.textureCache.set(texture,result);return result;}
+  if(!im.complete||!im.naturalWidth)return null;
   const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
-  const result={data:g.getImageData(0,0,cv.width,cv.height).data,width:cv.width,height:cv.height};this.textureCache.set(texture,result);return result;
+  const result=mipChain({data:g.getImageData(0,0,cv.width,cv.height).data,width:cv.width,height:cv.height});this.textureCache.set(texture,result);return result;
+ }
+ surfaceField(seed){const key=Math.round(seed*100000);if(this.surfaceFields.has(key))return this.surfaceFields.get(key);const result={terrain:fieldTile(key),weather:fieldTile(key^0x3f72941)};this.surfaceFields.set(key,result);return result;}
+ cloudField(fields,cover){
+  fields.cloudMasks??=new Map();const key=Math.round(cover*1000);if(fields.cloudMasks.has(key))return fields.cloudMasks.get(key);
+  const width=256,height=128,data=new Float32Array(width*height),W=fields.weather;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const u=x/width,v=y/height,flow=sampleField(W,u*2,v*2),wisps=sampleField(W,u*14+flow*.12,v*9);data[y*width+x]=smooth((flow*.72+wisps*.28-(.66-cover*.25))/.13);}
+  const result={width,height,data};fields.cloudMasks.set(key,result);return result;
  }
  render(scene,camera){
+  const renderStart=performance.now();
   scene.updateMatrixWorld(true);camera.updateMatrixWorld();
   const width=this.width,height=this.height,ctx=this.context,pr=this.pixelRatio;
   ctx.setTransform(pr,0,0,pr,0,0);ctx.clearRect(0,0,width,height);
@@ -54,15 +87,24 @@ export class SoftwareRenderer {
    if(!obj.isMesh||obj.isLine2)return;
    if(obj.material?.uniforms?.uEarth){
     const center=new THREE.Vector3().setFromMatrixPosition(obj.matrixWorld),scale=new THREE.Vector3(),rotation=new THREE.Quaternion();obj.matrixWorld.decompose(new THREE.Vector3(),rotation,scale);
-    const ground=obj.parent.children.find(x=>x.userData?.surface&&x.visible);
-    const u=obj.material.uniforms;spheres.push({object:obj,center,radius:scale.x,rotationInv:rotation.invert(),pixels:u.uHasMap.value>.5?this.texturePixels(u.uMap.value):null,seed:u.uSeed.value,type:u.uType.value,earth:u.uEarth.value,light:u.uLight.value.clone().normalize(),a:colorRGB(u.uColorA.value),b:colorRGB(u.uColorB.value),ground:ground?{...ground.userData.surface,opacity:ground.material.opacity}:null});
+    const surface=obj.parent.children.find(x=>x.userData?.surface),ground=surface?.visible?surface:null,cloud=obj.parent.children.find(x=>x.material?.uniforms?.uCover&&x.visible);
+    const u=obj.material.uniforms;spheres.push({object:obj,center,radius:scale.x,radiusKm:surface?.userData.surface.radius||6371,rotationInv:rotation.invert(),pixels:u.uHasMap.value>.5?this.texturePixels(u.uMap.value):null,seed:u.uSeed.value,type:u.uType.value,earth:u.uEarth.value,light:u.uLight.value.clone().normalize(),a:colorRGB(u.uColorA.value),b:colorRGB(u.uColorB.value),fields:this.surfaceField(u.uSeed.value),cloudCover:cloud?.material.uniforms.uCover.value||0,ground:ground?{...ground.userData.surface,opacity:ground.material.opacity}:null});
    }else if(!obj.material?.isShaderMaterial&&obj.material?.opacity!==0)meshes.push(obj);
   });
+  // Read-only diagnostics expose real fallback costs without changing the
+  // hardware renderer or navigation. Timings are one complete CPU frame.
+  const starsStart=performance.now();
   // Background points use the same inertial directions as the WebGL scene.
   for(const obj of stars){const a=obj.geometry.attributes.position,c=obj.geometry.attributes.color;ctx.globalAlpha=obj.material.opacity;
    for(let i=0;i<a.count;i++){const p=new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(obj.matrixWorld),q=project(p);if(q.z<1&&q.z>-1&&q.x>0&&q.x<width&&q.y>0&&q.y<height){const alpha=c?c.getX(i):.8;ctx.fillStyle=`rgba(204,225,245,${alpha})`;const r=i%11===0?1:.55;ctx.fillRect(q.x,q.y,r,r)}}
   }ctx.globalAlpha=1;
+  const starsMs=performance.now()-starsStart,planetStart=performance.now();
   this.drawPlanets(spheres,camera,vp,width,height,bg);
+  const planetMs=performance.now()-planetStart;
+  this.planetCostEMA=this.planetCostEMA==null?planetMs:this.planetCostEMA*.85+planetMs*.15;
+  this.planetQualityFrames=(this.planetQualityFrames||0)+1;
+  if(this.planetQualityFrames>12&&this.planetCostEMA>30&&(this.planetSampleWidth||256)>224){this.planetSampleWidth=224;this.planetQualityFrames=0;}
+  else if(this.planetQualityFrames>180&&this.planetCostEMA<17&&this.planetSampleWidth===224){this.planetSampleWidth=256;this.planetQualityFrames=0;}
   const occluded=p=>{
    const d=p.clone().sub(cam),distance=d.length();d.multiplyScalar(1/Math.max(distance,1e-12));
    for(const s of spheres){const oc=cam.clone().sub(s.center),b=oc.dot(d),disc=b*b-oc.lengthSq()+s.radius*s.radius;if(disc>0){const hit=-b-Math.sqrt(disc);if(hit>0&&hit<distance-s.radius*.0002)return true}}
@@ -85,11 +127,10 @@ export class SoftwareRenderer {
    }
   }ctx.globalAlpha=1;
 
-  const triangles=[];
-  for(const mesh of meshes)if(!mesh.userData.softwareGrid)this.collectTriangles(mesh,vp,cam,sun,triangles,scene.fog,occluded);
+  const triangles=[],collectStart=performance.now();
+  for(const mesh of meshes)if(!mesh.userData.softwareGrid)this.collectTriangles(mesh,vp,cam,sun,triangles,scene.fog,occluded,camera.matrixWorldInverse);
   triangles.sort((a,b)=>b.depth-a.depth);
-  const drawTriangle=t=>{ctx.fillStyle=t.color;ctx.beginPath();ctx.moveTo(t.xy[0],t.xy[1]);ctx.lineTo(t.xy[2],t.xy[3]);ctx.lineTo(t.xy[4],t.xy[5]);ctx.closePath();ctx.fill();};
-  for(const t of triangles)if(t.ground)drawTriangle(t);
+  const collectMs=performance.now()-collectStart;
   for(const line of lines){ctx.strokeStyle=line.material.color?.getStyle()||'#4ce5b5';ctx.lineWidth=line.material.linewidth||2;ctx.globalAlpha=line.material.opacity??1;ctx.lineCap='round';ctx.lineJoin='round';
    ctx.beginPath();const pts=line.userData.points;
    for(let i=1;i<pts.length;i++){
@@ -100,93 +141,184 @@ export class SoftwareRenderer {
     for(let j=0;j<=6;j++){const p=first.clone().lerp(last,j/6),q=project(p);if(occluded(p)){previous=null;continue;}if(!previous)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);previous=q;}
    }ctx.stroke();
   }ctx.globalAlpha=1;
-  for(const t of triangles)if(!t.ground)drawTriangle(t);
+  const meshStart=performance.now();this.drawMeshTriangles(triangles);
+  const meshMs=performance.now()-meshStart,totalMs=performance.now()-renderStart;
   this.info.render.calls=triangles.length+spheres.length+lines.length;this.info.render.triangles=triangles.length;
+  this.performanceMetrics={frame:(this.performanceMetrics?.frame||0)+1,totalMs,planetMs,collectMs,meshMs,starsMs,otherMs:totalMs-planetMs-collectMs-meshMs-starsMs,triangles:triangles.length,planets:spheres.length,meshes:meshes.length,planetPixels:this.buffer.width*this.buffer.height,meshPixels:this.meshBuffer.width*this.meshBuffer.height};
+ }
+ drawMeshTriangles(triangles){
+  if(!triangles.length)return;
+  const ratio=Math.min(this.pixelRatio,1.5),w=Math.round(this.width*ratio),h=Math.round(this.height*ratio);
+  if(this.meshBuffer.width!==w||this.meshBuffer.height!==h){this.meshBuffer.width=w;this.meshBuffer.height=h;this.meshDepth=new Float32Array(w*h);}
+  if(!this.meshDepth||this.meshDepth.length!==w*h)this.meshDepth=new Float32Array(w*h);else this.meshDepth.fill(0);
+  if(!this.meshImage||this.meshImage.width!==w||this.meshImage.height!==h)this.meshImage=this.meshContext.createImageData(w,h);
+  const image=this.meshImage,data=image.data,depths=this.meshDepth;data.fill(0);
+  // Opaque geometry uses a per-pixel depth test. Sorting triangle centres cannot
+  // resolve a canopy merging into a curved hull; it produces the old torn facets.
+  // Reciprocal camera depth is interpolated, avoiding far-plane precision loss.
+  const opaque=triangles.filter(t=>t.opaque),transparent=triangles.filter(t=>!t.opaque);
+  for(const t of [...opaque,...transparent]){
+   const [ax,ay,bx,by,cx,cy]=t.xy.map(v=>v*ratio),den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(den)<1e-8)continue;
+   const minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxX=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx))),minY=Math.max(0,Math.floor(Math.min(ay,by,cy))),maxY=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+   const aX=(by-cy)/den,aY=(cx-bx)/den,bX=(cy-ay)/den,bY=(ax-cx)/den,cols=t.rgb,inv=t.invDepth,alpha=t.alpha;
+   for(let y=minY;y<=maxY;y++){
+    let a=aX*(minX+.5-cx)+aY*(y+.5-cy),b=bX*(minX+.5-cx)+bY*(y+.5-cy);
+    for(let x=minX;x<=maxX;x++,a+=aX,b+=bX){const c=1-a-b;if(a< -1e-6||b< -1e-6||c< -1e-6)continue;const p=y*w+x,z=a*inv[0]+b*inv[1]+c*inv[2];if(z<depths[p])continue;
+     const i=p*4,r=a*cols[0]+b*cols[3]+c*cols[6],g=a*cols[1]+b*cols[4]+c*cols[7],bl=a*cols[2]+b*cols[5]+c*cols[8];
+     if(t.opaque){depths[p]=z;data[i]=r;data[i+1]=g;data[i+2]=bl;data[i+3]=255;}
+     else{const old=data[i+3]/255,next=alpha+old*(1-alpha);if(next<=0)continue;const keep=t.additive?old:old*(1-alpha);data[i]=(r*alpha+data[i]*keep)/next;data[i+1]=(g*alpha+data[i+1]*keep)/next;data[i+2]=(bl*alpha+data[i+2]*keep)/next;data[i+3]=next*255;}
+    }
+   }
+  }
+  this.meshContext.putImageData(image,0,0);this.context.imageSmoothingEnabled=true;this.context.drawImage(this.meshBuffer,0,0,this.width,this.height);
  }
  drawPlanets(spheres,camera,vp,width,height,background){
-  const bw=Math.min(320,Math.round(width)),bh=Math.round(bw*height/width);
+  if(!spheres.length)return;
+  const bw=Math.min(this.planetSampleWidth||256,Math.round(width)),bh=Math.round(bw*height/width);
   if(this.buffer.width!==bw||this.buffer.height!==bh){this.buffer.width=bw;this.buffer.height=bh;}
-  const image=this.bufferContext.createImageData(bw,bh),data=image.data;
-  const cm=camera.matrixWorld.elements,origin=camera.position,tan=Math.tan(camera.fov*Math.PI/360),aspect=camera.aspect;
-  const prepared=spheres.map(s=>{const oc=origin.clone().sub(s.center),q=s.rotationInv;return{...s,oc,bound:oc.lengthSq()-s.radius*s.radius,qx:q.x,qy:q.y,qz:q.z,qw:q.w}});
-  for(let y=0;y<bh;y++){
-   const py=(1-(y+.5)/bh*2)*tan;
-   for(let x=0;x<bw;x++){
-    const px=((x+.5)/bw*2-1)*tan*aspect;
-    let dx=cm[0]*px+cm[4]*py-cm[8],dy=cm[1]*px+cm[5]*py-cm[9],dz=cm[2]*px+cm[6]*py-cm[10];const norm=1/Math.hypot(dx,dy,dz);dx*=norm;dy*=norm;dz*=norm;
-    let hit=null,dist=Infinity;
-    for(const s of prepared){const b=s.oc.x*dx+s.oc.y*dy+s.oc.z*dz,discriminant=b*b-s.bound;if(discriminant<0)continue;let t=-b-Math.sqrt(discriminant);if(t<0)t=-b+Math.sqrt(discriminant);if(t>0&&t<dist){dist=t;hit=s}}
-    if(!hit)continue;
-    const s=hit,nx=(s.oc.x+dx*dist)/s.radius,ny=(s.oc.y+dy*dist)/s.radius,nz=(s.oc.z+dz*dist)/s.radius;
-    // Apply inverse globe quaternion before latitude/longitude lookup.
-    const ix=s.qw*nx+s.qy*nz-s.qz*ny,iy=s.qw*ny+s.qz*nx-s.qx*nz,iz=s.qw*nz+s.qx*ny-s.qy*nx,iw=-s.qx*nx-s.qy*ny-s.qz*nz;
-    const lx=ix*s.qw-iw*s.qx-iy*s.qz+iz*s.qy,ly=iy*s.qw-iw*s.qy-iz*s.qx+ix*s.qz,lz=iz*s.qw-iw*s.qz-ix*s.qy+iy*s.qx;
-    let r,g,b;
-    if(s.pixels){const tex=s.pixels,u=(Math.atan2(lz,-lx)/(2*Math.PI)+1)%1,v=Math.acos(Math.max(-1,Math.min(1,ly)))/Math.PI,tx=Math.min(tex.width-1,Math.floor(u*tex.width)),ty=Math.min(tex.height-1,Math.floor(v*tex.height)),i=(ty*tex.width+tx)*4;r=tex.data[i];g=tex.data[i+1];b=tex.data[i+2];}
-    else {let f=.5+.22*Math.sin(lx*17+s.seed)*Math.cos(lz*13+ly*5)+.1*Math.sin(ly*39+lz*19);if(s.type===2)f=.5+.32*Math.sin(ly*65+Math.sin(lz*19+lx*13)*2);r=s.a[0]*(1-f)+s.b[0]*f;g=s.a[1]*(1-f)+s.b[1]*f;b=s.a[2]*(1-f)+s.b[2]*f;}
-    const shade=.42+.67*Math.max(0,nx*s.light.x+ny*s.light.y+nz*s.light.z),rim=Math.pow(1-Math.max(0,-(nx*dx+ny*dy+nz*dz)),5);
-    const fine=1+.035*Math.sin(lx*1900+lz*850)*Math.cos(ly*1730-lz*320);
-    r=r*shade*fine;g=g*shade*fine;b=b*shade*fine;
-    if(s.earth>.5){if(b>r*1.3&&b>g*1.05){r+=4*shade;g+=12*shade;b+=19*shade;}r+=rim*21;g+=rim*48;b+=rim*77;}
-    if(s.ground){
-     const ground=s.ground,R=ground.radius;
-     const tx=(nx*ground.right.x+ny*ground.right.y+nz*ground.right.z)*R,tz=(nx*ground.tangent.x+ny*ground.tangent.y+nz*ground.tangent.z)*R;
-     const distance=Math.hypot(tx,tz),edge=clip((ground.extent*.95-distance)/(ground.extent*.22));
-     const onPortSide=nx*ground.radial.x+ny*ground.radial.y+nz*ground.radial.z>.8;
-     if(edge>0&&onPortSide){
-      const seed=ground.seed*.000013;
-      const broad=.52*Math.sin(tx*.8+seed)*Math.cos(tz*.696+seed*1.46)+.25*Math.sin((tx+1)*2.1+seed)*Math.cos((tz-2)*1.827+seed*1.46);
-      const small=Math.sin(tx*31+Math.sin(tz*7))*Math.cos(tz*27+Math.sin(tx*9)),grain=(Math.sin(tx*1847+tz*3749+seed)*43758.5453)%1;
-      const coverage=clip(.4+broad*.48),variation=1+small*.035+grain*.018;
-      let a=s.a,z=s.b;
-      if(ground.type==='earth'){a=[77,105,60];z=[141,143,90];}
-      if(ground.type==='ocean'){a=[21,65,87];z=[43,101,122];}
-      // Continuous derivative shading replaces flat per-triangle shades.
-      const slopeX=.14*(.416*Math.cos(tx*.8+seed)*Math.cos(tz*.696+seed*1.46)+.525*Math.cos((tx+1)*2.1+seed)*Math.cos((tz-2)*1.827+seed*1.46));
-      const slopeZ=.14*(-.362*Math.sin(tx*.8+seed)*Math.sin(tz*.696+seed*1.46)-.457*Math.sin((tx+1)*2.1+seed)*Math.sin((tz-2)*1.827+seed*1.46));
-      const relief=.84+clip(.55-slopeX*.8-slopeZ*.65)*.24;
-      const fog=clip((dist*R/s.radius-3)/32)*.69;
-      let gr=(a[0]*(1-coverage)+z[0]*coverage)*variation*relief,gg=(a[1]*(1-coverage)+z[1]*coverage)*variation*relief,gb=(a[2]*(1-coverage)+z[2]*coverage)*variation*relief;
-      if(ground.type==='gas'){
-       // Pressure-layer cloud decks: broad flowing bands and soft bright billows,
-       // with no grain, slope lighting, soil palette, or implied solid ground.
-       const flow=Math.sin(tx*.16+Math.sin(tz*.07)*2),bank=.5+.5*Math.sin(tz*.48+flow*1.8);
-       const billow=.5+.5*Math.sin(tx*1.35+Math.sin(tz*.61)*1.8)*Math.sin(tz*1.05+Math.sin(tx*.27));
-       const softness=.22+.48*Math.sqrt(clip(billow))+.21*bank;
-       const bright=s.b.map((v,i)=>v*.55+background[i]*.22+255*.23),shadow=s.a.map((v,i)=>v*.45+background[i]*.55);
-       gr=shadow[0]*(1-softness)+bright[0]*softness;gg=shadow[1]*(1-softness)+bright[1]*softness;gb=shadow[2]*(1-softness)+bright[2]*softness;
-      }
-      gr=gr*(1-fog)+background[0]*fog;gg=gg*(1-fog)+background[1]*fog;gb=gb*(1-fog)+background[2]*fog;
-      const blend=edge*ground.opacity;r=r*(1-blend)+gr*blend;g=g*(1-blend)+gg*blend;b=b*(1-blend)+gb*blend;
-     }
-    }
-    const i=(y*bw+x)*4;data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255;
+  if(!this.planetImage||this.planetImage.width!==bw||this.planetImage.height!==bh)this.planetImage=this.bufferContext.createImageData(bw,bh);
+  const image=this.planetImage,data=image.data,cm=camera.matrixWorld.elements,origin=camera.position,tan=Math.tan(camera.fov*Math.PI/360),aspect=camera.aspect;data.fill(0);
+  const rayKey=`${bw}/${bh}/${camera.fov}/${aspect}`;
+  if(this.rayCache?.key!==rayKey){const rays=new Float64Array(bw*bh*3);for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const px=((x+.5)/bw*2-1)*tan*aspect,py=(1-(y+.5)/bh*2)*tan,n=1/Math.hypot(px,py,1),i=(y*bw+x)*3;rays[i]=px*n;rays[i+1]=py*n;rays[i+2]=-n;}this.rayCache={key:rayKey,rays};}
+  const rays=this.rayCache.rays;
+  const prepared=spheres.map(s=>{
+   const oc=origin.clone().sub(s.center),q=s.rotationInv,D=oc.length(),view=s.center.clone().applyMatrix4(camera.matrixWorldInverse),z=-view.z;
+   if(z+s.radius<=0)return null;
+   let minX=0,maxX=bw-1,minY=0,maxY=bh-1;
+   if(z>s.radius*1.00001){
+    const d=z*z-s.radius*s.radius,ax=s.radius*Math.sqrt(view.x*view.x+d),ay=s.radius*Math.sqrt(view.y*view.y+d),fx=bw/(2*tan*aspect),fy=bh/(2*tan);
+    minX=Math.max(0,Math.floor(bw*.5+(view.x*z-ax)/d*fx)-1);maxX=Math.min(bw-1,Math.ceil(bw*.5+(view.x*z+ax)/d*fx)+1);
+    minY=Math.max(0,Math.floor(bh*.5-(view.y*z+ay)/d*fy)-1);maxY=Math.min(bh-1,Math.ceil(bh*.5-(view.y*z-ay)/d*fy)+1);
+    if(maxX<minX||maxY<minY)return null;
    }
+   const pixelRadius=s.radius/Math.max(D,1e-9)*bh/(2*tan),lod=s.pixels?Math.max(0,Math.floor(Math.log2(s.pixels.width/Math.max(1,Math.PI*2*pixelRadius)))):0;
+   const tex=s.pixels?(s.pixels.levels?.[Math.min(lod,s.pixels.levels.length-1)]||s.pixels):null;
+   const groundA=s.ground?.type==='earth'?[77,105,60]:s.ground?.type==='ocean'?[21,65,87]:s.a,groundB=s.ground?.type==='earth'?[141,143,90]:s.ground?.type==='ocean'?[43,101,122]:s.b;
+   return{...s,oc,bound:oc.lengthSq()-s.radius*s.radius,qx:q.x,qy:q.y,qz:q.z,qw:q.w,tex,minX,maxX,minY,maxY,kmPixelFactor:s.radiusKm/s.radius*2*tan/bh,groundA,groundB,gasBright:s.b.map((q,j)=>q*.55+background[j]*.22+255*.23),gasShadow:s.a.map((q,j)=>q*.45+background[j]*.55),cloudMask:s.cloudCover>.01?this.cloudField(s.fields,s.cloudCover):null,detailU:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*2*s.radiusKm/km))),detailV:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*s.radiusKm/km)))};
+  }).filter(Boolean);
+  if(!prepared.length)return;
+  const firstY=Math.min(...prepared.map(s=>s.minY)),lastY=Math.max(...prepared.map(s=>s.maxY)),firstX=Math.min(...prepared.map(s=>s.minX)),lastX=Math.max(...prepared.map(s=>s.maxX));
+  for(let y=firstY;y<=lastY;y++)for(let x=firstX;x<=lastX;x++){
+   const ri=(y*bw+x)*3,rx=rays[ri],ry=rays[ri+1],rz=rays[ri+2],dx=cm[0]*rx+cm[4]*ry+cm[8]*rz,dy=cm[1]*rx+cm[5]*ry+cm[9]*rz,dz=cm[2]*rx+cm[6]*ry+cm[10]*rz;
+   let hit=null,dist=Infinity;
+   for(const s of prepared){if(x<s.minX||x>s.maxX||y<s.minY||y>s.maxY)continue;const b=s.oc.x*dx+s.oc.y*dy+s.oc.z*dz,discriminant=b*b-s.bound;if(discriminant<0)continue;let t=-b-Math.sqrt(discriminant);if(t<0)t=-b+Math.sqrt(discriminant);if(t>0&&t<dist){dist=t;hit=s}}
+   if(!hit)continue;
+   const s=hit,nx=(s.oc.x+dx*dist)/s.radius,ny=(s.oc.y+dy*dist)/s.radius,nz=(s.oc.z+dz*dist)/s.radius;
+   const kmPerPixel=dist*s.kmPixelFactor,fineWeight=1-smooth((kmPerPixel-.002)/.075),mediumWeight=1-smooth((kmPerPixel-.15)/2.8),F=s.fields.terrain,W=s.fields.weather;
+   // At the launch site, fully opaque local terrain replaces the global globe.
+   // Do not evaluate an invisible globe texture, spherical UV or detail stack
+   // behind it. The same cached fields and colours are used at the fading edge.
+   if(s.ground?.opacity>=1&&s.cloudCover<=.01){
+    const ground=s.ground,R=ground.radius,tx=(nx*ground.right.x+ny*ground.right.y+nz*ground.right.z)*R,tz=(nx*ground.tangent.x+ny*ground.tangent.y+nz*ground.tangent.z)*R,limit=ground.extent*.73;
+    if(tx*tx+tz*tz<=limit*limit&&nx*ground.radial.x+ny*ground.radial.y+nz*ground.radial.z>.8){
+     const field=sampleField(F,tx/12,tz/12),small=sampleField(F,tx/.9+.13,tz/.9+.43),grain=fineWeight>.001?sampleField(F,tx/.08+.47,tz/.08+.81):.5,coverage=clip(.36+field*.42),relief=.88+small*.14+(grain-.5)*.055*fineWeight,a=s.groundA,z=s.groundB;
+     let r=(a[0]*(1-coverage)+z[0]*coverage)*relief,g=(a[1]*(1-coverage)+z[1]*coverage)*relief,b=(a[2]*(1-coverage)+z[2]*coverage)*relief;
+     if(ground.type==='gas'){const softness=.22+sampleField(W,tx/9,tz/5)*.63,bright=s.gasBright,shadow=s.gasShadow;r=shadow[0]*(1-softness)+bright[0]*softness;g=shadow[1]*(1-softness)+bright[1]*softness;b=shadow[2]*(1-softness)+bright[2]*softness;}
+     const fog=smooth((dist*R/s.radius-3)/32)*.69,i=(y*bw+x)*4;data[i]=r*(1-fog)+background[0]*fog;data[i+1]=g*(1-fog)+background[1]*fog;data[i+2]=b*(1-fog)+background[2]*fog;data[i+3]=255;continue;
+    }
+   }
+   const ix=s.qw*nx+s.qy*nz-s.qz*ny,iy=s.qw*ny+s.qz*nx-s.qx*nz,iz=s.qw*nz+s.qx*ny-s.qy*nx,iw=-s.qx*nx-s.qy*ny-s.qz*nz;
+   const lx=ix*s.qw-iw*s.qx-iy*s.qz+iz*s.qy,ly=iy*s.qw-iw*s.qy-iz*s.qx+ix*s.qz,lz=iz*s.qw-iw*s.qz-ix*s.qy+iy*s.qx;
+   const u=(Math.atan2(lz,-lx)/(Math.PI*2)+1)%1,v=Math.acos(Math.max(-1,Math.min(1,ly)))/Math.PI;
+   let r,g,b;
+   if(s.tex){
+    // Bilinear reconstruction, not nearest-neighbour square texels. Longitude
+    // wraps, latitude clamps, and mipmaps were built once with the texture.
+    const tex=s.tex,fx=u*tex.width-.5,fy=Math.max(0,Math.min(tex.height-1,v*tex.height-.5)),ix=Math.floor(fx),iy=Math.floor(fy),tx=(ix+tex.width)%tex.width,ty=Math.min(tex.height-1,iy),xx=(tx+1)%tex.width,yy=Math.min(tex.height-1,ty+1),a=(ty*tex.width+tx)*4,bb=(ty*tex.width+xx)*4,c=(yy*tex.width+tx)*4,d=(yy*tex.width+xx)*4,wx=fx-ix,wy=fy-iy,wa=(1-wx)*(1-wy),wb=wx*(1-wy),wc=(1-wx)*wy,wd=wx*wy,T=tex.data;
+    r=T[a]*wa+T[bb]*wb+T[c]*wc+T[d]*wd;g=T[a+1]*wa+T[bb+1]*wb+T[c+1]*wc+T[d+1]*wd;b=T[a+2]*wa+T[bb+2]*wb+T[c+2]*wc+T[d+2]*wd;
+   }else{let f=sampleField(s.fields.terrain,u*3,v*2);if(s.type===2)f=.5+.32*Math.sin(ly*65+sampleField(s.fields.weather,u*5,v*5)*4);r=s.a[0]*(1-f)+s.b[0]*f;g=s.a[1]*(1-f)+s.b[1]*f;b=s.a[2]*(1-f)+s.b[2]*f;}
+   const broad=sampleField(F,u*s.detailU[2],v*s.detailV[2]),medium=mediumWeight>.001?sampleField(F,u*s.detailU[1]+.17,v*s.detailV[1]+.31):.5,fine=fineWeight>.001?sampleField(F,u*s.detailU[0]+.37,v*s.detailV[0]+.71):.5;
+   const detail=1+(broad-.5)*.10+(medium-.5)*.20*mediumWeight+(fine-.5)*.17*fineWeight;
+   const diffuse=Math.max(0,nx*s.light.x+ny*s.light.y+nz*s.light.z),shade=.42+.67*diffuse,rim=Math.pow(1-Math.max(0,-(nx*dx+ny*dy+nz*dz)),5);
+   r*=shade*detail;g*=shade*detail;b*=shade*detail;
+   if(s.earth>.5){if(b>r*1.3&&b>g*1.05){r+=4*shade;g+=12*shade;b+=19*shade;}r+=rim*21;g+=rim*48;b+=rim*77;}
+   if(s.ground){
+    const ground=s.ground,R=ground.radius,tx=(nx*ground.right.x+ny*ground.right.y+nz*ground.right.z)*R,tz=(nx*ground.tangent.x+ny*ground.tangent.y+nz*ground.tangent.z)*R,distance=Math.hypot(tx,tz),edge=smooth((ground.extent*.95-distance)/(ground.extent*.22));
+    if(edge>0&&nx*ground.radial.x+ny*ground.radial.y+nz*ground.radial.z>.8){
+     const field=sampleField(F,tx/12,tz/12),small=sampleField(F,tx/.9+.13,tz/.9+.43),grain=fineWeight>.001?sampleField(F,tx/.08+.47,tz/.08+.81):.5,coverage=clip(.36+field*.42),relief=.88+small*.14+(grain-.5)*.055*fineWeight;
+     const a=s.groundA,z=s.groundB;
+     const fog=smooth((dist*R/s.radius-3)/32)*.69;let gr=(a[0]*(1-coverage)+z[0]*coverage)*relief,gg=(a[1]*(1-coverage)+z[1]*coverage)*relief,gb=(a[2]*(1-coverage)+z[2]*coverage)*relief;
+     if(ground.type==='gas'){const softness=.22+sampleField(W,tx/9,tz/5)*.63,bright=s.gasBright,shadow=s.gasShadow;gr=shadow[0]*(1-softness)+bright[0]*softness;gg=shadow[1]*(1-softness)+bright[1]*softness;gb=shadow[2]*(1-softness)+bright[2]*softness;}
+     gr=gr*(1-fog)+background[0]*fog;gg=gg*(1-fog)+background[1]*fog;gb=gb*(1-fog)+background[2]*fog;
+     const blend=edge*ground.opacity;r=r*(1-blend)+gr*blend;g=g*(1-blend)+gg*blend;b=b*(1-blend)+gb*blend;
+    }
+   }
+   if(s.cloudCover>.01){
+    // Shader clouds were formerly omitted by Canvas. Use the same fixed seed
+    // and coverage in a cached multiscale field; the Earth image already has
+    // global cloud photography, so it receives only restrained extra billows.
+    const mask=sampleField(s.cloudMask,u,v),cloudDetail=mediumWeight>.001&&mask>.001?sampleField(W,u*s.detailU[1],v*s.detailV[1]):.5,alpha=mask*.59*(s.earth>.5?.22:1),illum=.32+.68*diffuse,white=232+(cloudDetail-.5)*28*mediumWeight;
+    r=r*(1-alpha)+white*illum*alpha;g=g*(1-alpha)+(white+5)*illum*alpha;b=b*(1-alpha)+(white+12)*illum*alpha;
+   }
+   const i=(y*bw+x)*4;data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255;
   }
   this.bufferContext.putImageData(image,0,0);this.context.imageSmoothingEnabled=true;this.context.drawImage(this.buffer,0,0,width,height);
  }
- collectTriangles(mesh,vp,cam,light,out,fog,occluded){
+ collectTriangles(mesh,vp,cam,light,out,fog,occluded,viewMatrix){
   const geo=mesh.geometry,pos=geo.attributes?.position;if(!pos)return;
-  const material=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;
-  if(!material||material.visible===false)return;
-  const verts=new Array(pos.count),world=new Array(pos.count),colors=geo.attributes.color;
-  const vertex=i=>{if(verts[i])return verts[i];const p=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld),q=p.clone().applyMatrix4(vp);world[i]=p;return verts[i]={x:(q.x*.5+.5)*this.width,y:(-.5*q.y+.5)*this.height,z:q.z};};
-  const base=colorRGB(material.color||new THREE.Color('white'));const emissive=material.isMeshBasicMaterial;
-  const add=(ia,ib,ic)=>{
-   const a=vertex(ia),b=vertex(ib),c=vertex(ic);
-   if(a.z>=1||b.z>=1||c.z>=1||a.z<=-1||b.z<=-1||c.z<=-1)return;
-   if(Math.max(a.x,b.x,c.x)<-1||Math.min(a.x,b.x,c.x)>this.width+1||Math.max(a.y,b.y,c.y)<-1||Math.min(a.y,b.y,c.y)>this.height+1)return;
-   const A=world[ia],B=world[ib],C=world[ic],normal=B.clone().sub(A).cross(C.clone().sub(A)).normalize(),center=A.clone().add(B).add(C).multiplyScalar(1/3),depth=center.distanceToSquared(cam);
-   if(mesh.userData.softwareGrid&&occluded(center))return;
-   let shade=emissive?1:.47+.54*Math.max(0,normal.dot(light));if(material.side===THREE.DoubleSide)shade=.5+.5*Math.abs(normal.dot(light));
-   let col=base;if(colors){const lc=new THREE.Color((colors.getX(ia)+colors.getX(ib)+colors.getX(ic))/3,(colors.getY(ia)+colors.getY(ib)+colors.getY(ic))/3,(colors.getZ(ia)+colors.getZ(ib)+colors.getZ(ic))/3);col=colorRGB(lc)}
-   col=col.map(v=>v*shade);
-   if(fog){const blend=clip((Math.sqrt(depth)-fog.near)/(fog.far-fog.near)),fc=colorRGB(fog.color);col=col.map((v,i)=>v*(1-blend)+fc[i]*blend)}
-   out.push({xy:[a.x,a.y,b.x,b.y,c.x,c.y],color:rgba(col,material.opacity??1),depth,ground:!!mesh.userData.softwareGrid});
+  const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material],groups=geo.groups||[];
+  if(!materials.some(m=>m&&m.visible!==false))return;
+  // Each mesh vertex is transformed once. The old path rebuilt Vector3,
+  // Color, normal and CSS-string objects for every face sharing that vertex.
+  this.geometryWorkCache??=new WeakMap();this.trianglePool??=[];
+  let work=this.geometryWorkCache.get(geo);
+  if(!work||work.count!==pos.count){work={count:pos.count,position:new Float64Array(pos.count*3),screen:new Float64Array(pos.count*4),normal:new Float32Array(pos.count*3),shades:[],stamp:0};this.geometryWorkCache.set(geo,work);}
+  const P=work.position,S=work.screen,N=work.normal,normals=geo.attributes.normal,colors=geo.attributes.color;
+  const modelView=viewMatrix?new THREE.Matrix4().multiplyMatrices(viewMatrix,mesh.matrixWorld):mesh.matrixWorld;
+  const M=modelView.elements,Q=new THREE.Matrix4().multiplyMatrices(vp,mesh.matrixWorld).elements,nm=new THREE.Matrix3().getNormalMatrix(modelView).elements;
+  const orientation=mesh.matrixWorld.determinant()<0?-1:1,ox=viewMatrix?0:cam.x,oy=viewMatrix?0:cam.y,oz=viewMatrix?0:cam.z;
+  let lightX=light.x,lightY=light.y,lightZ=light.z;
+  if(viewMatrix){const m=viewMatrix.elements;lightX=m[0]*light.x+m[4]*light.y+m[8]*light.z;lightY=m[1]*light.x+m[5]*light.y+m[9]*light.z;lightZ=m[2]*light.x+m[6]*light.y+m[10]*light.z;}
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),p=i*3,s=i*4;
+   P[p]=M[0]*x+M[4]*y+M[8]*z+M[12];P[p+1]=M[1]*x+M[5]*y+M[9]*z+M[13];P[p+2]=M[2]*x+M[6]*y+M[10]*z+M[14];
+   const iw=1/(Q[3]*x+Q[7]*y+Q[11]*z+Q[15]);
+   S[s]=((Q[0]*x+Q[4]*y+Q[8]*z+Q[12])*iw*.5+.5)*this.width;
+   S[s+1]=(.5-(Q[1]*x+Q[5]*y+Q[9]*z+Q[13])*iw*.5)*this.height;
+   S[s+2]=(Q[2]*x+Q[6]*y+Q[10]*z+Q[14])*iw;
+   S[s+3]=viewMatrix?-P[p+2]:Math.hypot(ox-P[p],oy-P[p+1],oz-P[p+2]);
+   if(normals){const a=normals.getX(i),b=normals.getY(i),c=normals.getZ(i),nx=nm[0]*a+nm[3]*b+nm[6]*c,ny=nm[1]*a+nm[4]*b+nm[7]*c,nz=nm[2]*a+nm[5]*b+nm[8]*c,inv=1/(Math.hypot(nx,ny,nz)||1);N[p]=nx*inv;N[p+1]=ny*inv;N[p+2]=nz*inv;}
+  }
+  if(colors&&work.colorVersion!==colors.version){work.colorVersion=colors.version;work.vertexColor=new Float32Array(pos.count*3);for(let i=0;i<pos.count;i++){const c=colorRGB(new THREE.Color(colors.getX(i),colors.getY(i),colors.getZ(i)));work.vertexColor.set(c,i*3);}}
+  const fc=fog?colorRGB(fog.color):[0,0,0],stamp=++work.stamp,details=materials.map((m,i)=>{
+   if(!m)return null;
+   let cache=work.shades[i];if(!cache){cache={rgb:new Float32Array(pos.count*3),stamp:new Uint32Array(pos.count)};work.shades[i]=cache;}
+   return{material:m,base:colorRGB(m.color||new THREE.Color('white')),cache,emissive:!!m.isMeshBasicMaterial,power:12+(1-(m.roughness??.7))*44,flat:!normals||!!m.flatShading,side:m.side,alpha:m.opacity??1,additive:m.blending===THREE.AdditiveBlending};
+  });
+  const shade=(i,d,target,j,fx,fy,fz)=>{
+   const p=i*3,c=d.cache;
+   if(d.flat||c.stamp[i]!==stamp){
+    let nx=d.flat?fx:N[p],ny=d.flat?fy:N[p+1],nz=d.flat?fz:N[p+2];
+    const vx=ox-P[p],vy=oy-P[p+1],vz=oz-P[p+2],distance=Math.hypot(vx,vy,vz)||1,iv=1/distance;
+    if(d.side===THREE.BackSide||(d.side===THREE.DoubleSide&&nx*vx+ny*vy+nz*vz<0)){nx=-nx;ny=-ny;nz=-nz;}
+    let shade=1;
+    if(!d.emissive){const hx=lightX+vx*iv,hy=lightY+vy*iv,hz=lightZ+vz*iv,ih=1/(Math.hypot(hx,hy,hz)||1),diffuse=Math.max(0,nx*lightX+ny*lightY+nz*lightZ),spec=Math.pow(Math.max(0,(nx*hx+ny*hy+nz*hz)*ih),d.power)*.10;shade=.40+.61*diffuse+spec;}
+    const blend=fog?clip((distance-fog.near)/(fog.far-fog.near)):0,base=work.vertexColor,keep=shade*(1-blend);
+    c.rgb[p]=(base?base[p]:d.base[0])*keep+fc[0]*blend;c.rgb[p+1]=(base?base[p+1]:d.base[1])*keep+fc[1]*blend;c.rgb[p+2]=(base?base[p+2]:d.base[2])*keep+fc[2]*blend;c.stamp[i]=stamp;
+   }
+   target[j]=c.rgb[p];target[j+1]=c.rgb[p+1];target[j+2]=c.rgb[p+2];
+  };
+  let groupIndex=0;
+  const add=(ia,ib,ic,offset=0)=>{
+   while(groupIndex+1<groups.length&&offset>=groups[groupIndex].start+groups[groupIndex].count)groupIndex++;
+   const d=details[groups.length?groups[groupIndex].materialIndex:0]||details[0];if(!d||d.material.visible===false||d.alpha===0)return;
+   const a=ia*4,b=ib*4,c=ic*4;
+   if(S[a+2]>=1||S[b+2]>=1||S[c+2]>=1||S[a+2]<=-1||S[b+2]<=-1||S[c+2]<=-1)return;
+   const ax=S[a],ay=S[a+1],bx=S[b],by=S[b+1],cx=S[c],cy=S[c+1];
+   if(Math.max(ax,bx,cx)<-1||Math.min(ax,bx,cx)>this.width+1||Math.max(ay,by,cy)<-1||Math.min(ay,by,cy)>this.height+1)return;
+   const A=ia*3,B=ib*3,C=ic*3,ux=P[B]-P[A],uy=P[B+1]-P[A+1],uz=P[B+2]-P[A+2],vx=P[C]-P[A],vy=P[C+1]-P[A+1],vz=P[C+2]-P[A+2];
+   let nx=(uy*vz-uz*vy)*orientation,ny=(uz*vx-ux*vz)*orientation,nz=(ux*vy-uy*vx)*orientation;
+   const facing=nx*(ox-P[A])+ny*(oy-P[A+1])+nz*(oz-P[A+2]);
+   if((d.side===THREE.FrontSide&&facing<=0)||(d.side===THREE.BackSide&&facing>=0))return;
+   if(d.flat){const inv=1/(Math.hypot(nx,ny,nz)||1);nx*=inv;ny*=inv;nz*=inv;}
+   let t=this.trianglePool[out.length];if(!t){t={xy:new Float64Array(6),invDepth:new Float64Array(3),rgb:new Float32Array(9)};this.trianglePool[out.length]=t;}
+   t.xy[0]=ax;t.xy[1]=ay;t.xy[2]=bx;t.xy[3]=by;t.xy[4]=cx;t.xy[5]=cy;t.invDepth[0]=1/S[a+3];t.invDepth[1]=1/S[b+3];t.invDepth[2]=1/S[c+3];
+   shade(ia,d,t.rgb,0,nx,ny,nz);shade(ib,d,t.rgb,3,nx,ny,nz);shade(ic,d,t.rgb,6,nx,ny,nz);
+   t.alpha=d.alpha;t.additive=d.additive;t.opaque=d.alpha>.99;t.depth=(S[a+3]+S[b+3]+S[c+3])/3;t.ground=!!mesh.userData.softwareGrid;out.push(t);
   };
   const grid=mesh.userData.softwareGrid;
-  if(grid){const stride=4;for(let j=0;j<grid;j+=stride)for(let i=0;i<grid;i+=stride){const a=j*(grid+1)+i,b=(j+stride)*(grid+1)+i,c=a+stride,d=b+stride;add(a,b,c);add(c,b,d)}}
-  else if(geo.index){const idx=geo.index;for(let i=0;i<idx.count;i+=3)add(idx.getX(i),idx.getX(i+1),idx.getX(i+2));}
-  else for(let i=0;i<pos.count;i+=3)add(i,i+1,i+2);
+  if(grid){const stride=4;for(let j=0;j<grid;j+=stride)for(let i=0;i<grid;i+=stride){const a=j*(grid+1)+i,b=(j+stride)*(grid+1)+i,c=a+stride,d=b+stride;add(a,b,c);add(c,b,d);}}
+  else if(geo.index){const idx=geo.index;for(let i=0;i<idx.count;i+=3)add(idx.getX(i),idx.getX(i+1),idx.getX(i+2),i);}
+  else for(let i=0;i<pos.count;i+=3)add(i,i+1,i+2,i);
  }
 }

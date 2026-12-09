@@ -9,6 +9,7 @@ let renderer;
 try{renderer=new PlanetRenderer($('universe'))}catch(e){$('fatalMessage').textContent='图形画布无法启动：'+e.message;$('fatalError').classList.remove('hidden');$('loading').classList.add('loaded');$('retryButton').onclick=()=>location.reload();throw e}
 const worlds=new PlanetStore();
 let mission=null,flightTime=0,playing=false,phase='ready',overview=false,lastFrame=0,lastHud=0,runToken=0,planToken=0,said=new Set(),recording=false,selected='proxb',category='recommended',recipe=null,worldState='idle',originReady=Promise.resolve(),cameraResult=null,toastTimer=0,frameCount=0,archiveSeq=0,broken=false,routeBlocked=false,mapVisible=false;
+let frameCpuMs=0,frameIntervalMs=0;
 const voice=new NavigatorVoice({onCaption:text=>$('caption').textContent=text,onSpeechState:event=>{$('caption').dataset.state=event.state;$('voiceButton').dataset.state=event.state;},onAvailability:v=>{$('voiceInfo').textContent=v.available?`当前声线：${v.voiceName}`:'当前设备未提供可用普通话声线 · 字幕可用'},onBusy:busy=>$('voiceButton').classList.toggle('speaking',busy)});
 const universeMap=new UniverseMap($('universeMapHost'),{onNavigate:async(from,to)=>{await plan(from,to)},onClose:()=>{mapVisible=false;$('app').classList.remove('map-open');$('app').dataset.view='flight';lastFrame=0;}});
 function openUniverseMap(){pause();for(const d of document.querySelectorAll('dialog[open]'))d.close();mapVisible=true;$('app').classList.add('map-open');$('app').dataset.view='map';universeMap.open({originId:mission.a.id,destinationId:mission.b.id,mission});}
@@ -60,9 +61,8 @@ function updateHUD(n){
  $('remaining').textContent=done?'已抵达 · '+mission.b.name:`${duration(Math.max(0,mission.duration-(ground?0:n.elapsed)))}  ·  ${distance(ground?mission.distance:n.remain)}`;
  $('eta').textContent=done?'星海号已完成本次航行':`${date(mission.duration)} 预计到达${ground?' · 约 3 分钟演示':''}`;
  $('routePosition').style.bottom=`${clamp(flightTime/mission.preview*100,0,99)}%`;$('timeline').value=flightTime;$('timelineTime').textContent=`${timer(flightTime)} / ${timer(mission.preview)}`;
- const time=new Date(Date.UTC(2684,0,1,8)+(ground?0:n.elapsed)*1000);$('shipClock').textContent=`${String(time.getUTCHours()).padStart(2,'0')}:${String(time.getUTCMinutes()).padStart(2,'0')}`;
  $('app').dataset.phase=phase;$('app').dataset.stage=String(n.j);$('app').dataset.time=flightTime.toFixed(3);
- if(cameraResult){$('app').dataset.renderer=renderer.diagnostics().renderer;$('app').dataset.headingDot=String(cameraResult.headingDot);$('app').dataset.screenHeadingDot=String(cameraResult.screenHeadingDot);$('app').dataset.noseScreenDy=String((cameraResult.noseScreen?.y??0)-(cameraResult.shipScreen?.y??0));$('app').dataset.frames=String(frameCount);}
+ if(cameraResult){const diagnostics=renderer.diagnostics();$('app').dataset.renderer=diagnostics.renderer;$('app').dataset.renderProfile=JSON.stringify(diagnostics.performance||{});$('app').dataset.frameCpuMs=frameCpuMs.toFixed(2);$('app').dataset.frameIntervalMs=frameIntervalMs.toFixed(2);$('app').dataset.headingDot=String(cameraResult.headingDot);$('app').dataset.screenHeadingDot=String(cameraResult.screenHeadingDot);$('app').dataset.noseScreenDy=String((cameraResult.noseScreen?.y??0)-(cameraResult.shipScreen?.y??0));$('app').dataset.nozzleTilt=String(cameraResult.nozzleTiltDegrees??'');$('app').dataset.heightKm=String(n.heightKm??'');$('app').dataset.frames=String(frameCount);}
 }
 function renderLabels(result){
  const host=$('mapLabels');if(!result?.labels){host.replaceChildren();return}
@@ -74,10 +74,10 @@ function renderLabels(result){
  });
 }
 function tick(now){
- if(broken)return;requestAnimationFrame(tick);if(!mission)return;if(mapVisible){lastFrame=now;return;}const dt=lastFrame?Math.min(1,(now-lastFrame)/1000):0;lastFrame=now;
+ if(broken)return;requestAnimationFrame(tick);if(!mission)return;if(mapVisible){lastFrame=now;return;}const cpuStart=performance.now(),dt=lastFrame?Math.min(1,(now-lastFrame)/1000):0;if(dt>0)frameIntervalMs=frameIntervalMs?frameIntervalMs*.85+dt*150:dt*1000;lastFrame=now;
  if(playing&&phase==='flight'){flightTime=Math.min(mission.preview,flightTime+dt);const n=state(mission,flightTime);if(n.atEnd){playing=false;phase='arrived';$('playLabel').textContent='再次航行';$('playButton').querySelector('.play-symbol').textContent='▶';$('caption').textContent='';voice.speak(voice.arrival(mission),{interrupt:true})}else announce(n)}
  const n=state(mission,flightTime);try{cameraResult=renderer.render(n,{time:flightTime,wallTime:now/1000,overview,preflight:phase==='ready'||phase==='intro',arrived:phase==='arrived',playing});}catch(e){fatal(e);return}
- if(now-lastHud>100||frameCount<3){updateHUD(n);renderLabels(cameraResult);lastHud=now}frameCount++;
+ frameCpuMs=performance.now()-cpuStart;if(now-lastHud>100||frameCount<3){updateHUD(n);renderLabels(cameraResult);lastHud=now}frameCount++;
 }
 function resize(){const r=$('app').getBoundingClientRect();renderer.resize(r.width,r.height);universeMap.resize()}
 function populateOrigins(){const val=$('originSelect').value||'earth';$('originSelect').replaceChildren();for(const s of CAT.systems){const group=el('optgroup');group.label=s.name;for(const b of CAT.bodies.filter(b=>b.system===s.id)){const o=el('option','',b.name);o.value=b.id;group.append(o)}$('originSelect').append(group)}$('originSelect').value=val}

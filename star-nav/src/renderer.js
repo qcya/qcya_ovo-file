@@ -14,6 +14,15 @@ const vv=a=>new THREE.Vector3(...a);
 const UP=new THREE.Vector3(0,1,0), FORWARD=new THREE.Vector3(0,0,1);
 const hash=s=>{let h=2166136261;for(const c of s){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0};
 const mixColor=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),clamp(t));
+// Lift first, then introduce an aft thrust component during low translation.
+// Both joins have zero angular rate, so a changing flight label cannot snap
+// the four vector nozzles to a new orientation.
+export function liftNozzleTilt(ascentFraction){
+ const degrees=ascentFraction<=.055
+  ?90-10*smooth((ascentFraction-.018)/.037)
+  :80*(1-smooth((ascentFraction-.055)/.223));
+ return degrees*Math.PI/180;
+}
 
 // All simulation distances are kilometres. The scene is rebuilt around the current
 // ship origin, then uniformly rescaled. GPU vertices never carry stellar distances.
@@ -289,13 +298,15 @@ export class PlanetRenderer {
   // derived from velocity, not the ambiguous cross(port, final escape point).
   const normal=new THREE.Vector3().crossVectors(radial,tangent).normalize();
   const globeFraming=smooth(height/(b.radius*.85));
-  const d=(.52+height*1.8+b.radius*.16*smooth(height/(b.radius*.35)))*(1+.1*globeFraming);
+  // A low, three-quarter chase view keeps the nose, cabin and lift engines
+  // legible. It stays near the vessel during hover/taxi before opening out.
+  const d=(.56+height*1.25+b.radius*.16*smooth(height/(b.radius*.35)))*(1+.1*globeFraming);
   const lift=smooth(height/Math.max(.01,b.radius*.02));
-  const cameraOffset=radial.clone().multiplyScalar(.22+.56*lift).addScaledVector(tangent,-.96+.38*lift).addScaledVector(normal,.15+.19*lift).normalize().multiplyScalar(d);
+  const cameraOffset=radial.clone().multiplyScalar(.30+.48*lift).addScaledVector(tangent,-.52-.06*lift).addScaledVector(normal,.80-.46*lift).normalize().multiplyScalar(d);
   // Once the disk fits the field of view, compose the ship and the planet
   // together inside the map opening, rather than letting Earth fall behind ETA.
   const target=radial.clone().multiplyScalar(-(b.radius+height)*.5*globeFraming);
-  target.addScaledVector(radial,Math.min(.06,d*.10)*(1-smooth(height/10)));
+  target.addScaledVector(radial,Math.min(.047,d*.09)*(1-smooth(height/10)));
   // Interplanetary pullback gently tilts toward the ecliptic pole. The whole
   // orbital system can then be read without flattening its planets into a line.
   const contextBlend=smooth((Math.log10(Math.max(1e-9,d/AU))+.3)/1.8);
@@ -408,11 +419,11 @@ export class PlanetRenderer {
  projected(v){const p=v.clone().project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2};}
 
  layoutLabels(labels,shipScreen){
-  const placed=[],rects=[],top=Math.min(245,this.height*.29),bottom=this.height-255;
+  const placed=[],rects=[],top=Math.min(205,this.height*.25),bottom=this.height-210;
   const shifts=[[0,-23],[-64,0],[64,0],[-70,-32],[70,-32],[-70,32],[70,32],[0,40],[0,-56],[-120,-50],[120,-50],[-120,48],[120,48],[0,76]];
   const candidates=[...labels].sort((a,b)=>(b.priority||0)-(a.priority||0));
   for(const label of candidates){
-   if(label.x<0||label.x>this.width||label.y<155||label.y>this.height-150)continue;
+   if(label.x<0||label.x>this.width||label.y<122||label.y>this.height-130)continue;
    const w=Math.min(186,Math.max(40,label.text.length*10+18)),h=25;
    for(const [dx,dy] of shifts){
     const x=clamp(label.x+dx,w*.5+18,this.width-w*.5-18),y=clamp(label.y+dy,top,bottom);
@@ -535,22 +546,26 @@ export class PlanetRenderer {
   let vtol=false,nozzleTilt=0;
   if(stageBody){
    const p=this.ensurePlanet(stageBody,s.arr?m.arrivalTrack:m.departureTrack),height=n.heightKm??pose.height;
-   const liftHeight=Math.max(.001,Math.min(3,stageBody.radius*.0005)),turnHeight=Math.max(liftHeight*5,Math.min(60,stageBody.radius*.01));
-   const transition=parked?0:smooth((height-liftHeight)/Math.max(.001,turnHeight-liftHeight));
+   const launchTime=s.arr?s.nearStart-n.dt:s.nearStart+n.dt;
+   const ascentFraction=launchTime/Math.max(s.track.cuts[1],1e-12);
+   const transition=parked?0:smooth((ascentFraction-.025)/.065);
    let horizontal=forward.clone().addScaledVector(radial,-forward.dot(radial));
    if(horizontal.lengthSq()<1e-7){horizontal.copy(p.tangent);if(s.arr)horizontal.negate();}horizontal.normalize();
    const pitch=Math.asin(clamp(forward.dot(radial),-1,1));
    if(transition<1||parked){
     forward=horizontal.multiplyScalar(Math.cos(pitch*transition)).addScaledVector(radial,Math.sin(pitch*transition)).normalize();
-    nozzleTilt=(Math.PI/2)*(1-transition);vtol=!parked;
    }
+   nozzleTilt=liftNozzleTilt(ascentFraction);vtol=nozzleTilt>.001&&!parked;
    if(parked){forward.copy(p.tangent);if(s.arr)forward.negate();nozzleTilt=Math.PI/2;}
   }
   this.ship.quaternion.copy(cameraBasis(forward,radial));
-  const actualHalfLength=.065,minIconSize=pose.dist*.027;
-  const physicalSize=Math.max(actualHalfLength,minIconSize*smooth((stageBody?(n.heightKm??0):100)/10));
+  const actualModelScale=.06,minIconSize=pose.dist*.035;
+  const physicalSize=Math.max(actualModelScale,minIconSize*smooth((stageBody?(n.heightKm??0):100)/.8));
   this.ship.scale.setScalar(physicalSize/scale);this.ship.position.set(0,0,0);
-  if(stageBody)this.ship.position.addScaledVector(radial,actualHalfLength*1.2/scale);
+  // The path reference is the deck directly under the ship. Derive origin
+  // height from the actual deployed feet, rather than floating the whole hull.
+  const groundClearance=this.ship.userData.geometryMetrics?.landedClearanceUnits??this.ship.userData.groundClearanceUnits??.5445;
+  if(stageBody)this.ship.position.addScaledVector(radial,(.015+actualModelScale*groundClearance)/scale);
   actuateShip(this.ship,{tilt:nozzleTilt,thrust:!parked&&(!s.arr||vtol)&&s.kind!=='jump',brake:!parked&&!vtol&&!!s.arr,altitudeKm:n.heightKm??100,parked,wallTime:options.wallTime||0});
   this.ship.visible=!overview;
 
@@ -564,6 +579,6 @@ export class PlanetRenderer {
   return {labels:this.layoutLabels(labels,shipScreen),shipScreen,noseScreen,headingDot,screenHeadingDot,heightKm:n.heightKm,...this._diagnostics};
  }
 
- diagnostics(){return {...this._diagnostics};}
+ diagnostics(){return {...this._diagnostics,performance:this.renderer.performanceMetrics||null};}
  dispose(){for(const p of this.planets.values())p.group.traverse(x=>{x.geometry?.dispose();x.material?.dispose()});this.renderer.dispose();}
 }

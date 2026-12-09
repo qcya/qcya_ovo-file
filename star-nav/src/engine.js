@@ -33,18 +33,34 @@ function clearance(path,obstacles){let min=Infinity;for(let o of obstacles)for(l
 function safeTransfer(st,a,b,t0,t1){let length=L(D(b,a)),q=length*.23,obstacles=[{p:[0,0,0],r:st.radius*1.015},...CAT.bodies.filter(x=>x.system===st.id).map(x=>({p:pos(x),r:x.radius*1.002}))],p=bez(a,V(a,M(t0,q)),D(b,M(t1,q)),b,240);if(clearance(p,obstacles)>=0)return p;let d=U(D(b,a)),frame=dirFrame(d);for(let f of [.18,.4,.85,1.5,3])for(let e of [frame[1],M(frame[1],-1),frame[2],M(frame[2],-1)]){let lift=M(e,Math.max(length*f,st.radius*2)),ctrl=[a,V(a,M(t0,q)),V(mix(a,b,.32),lift),V(mix(a,b,.68),lift),D(b,M(t1,q)),b];let path=bezN(ctrl,400);if(clearance(path,obstacles)>=0)return path}return null}
 function dirFrame(d){d=U(d);let y=U(cross(Math.abs(d[2])>.97?[0,1,0]:[0,0,1],d));return [d,y,U(cross(d,y))]}
 function rot(p,f){return V(V(M(f[0],p[0]),M(f[1],p[1])),M(f[2],p[2]))}
-// A future VTOL ship first rises vertically, then builds tangential velocity.
-// Blend the original ascent angle by altitude and differentiate that same blend;
-// the parked orbit and every later point remain unchanged.
-function verticalAscent(q,v,first,below,above){
- const radius=L(q),height=radius-N.R,theta0=Math.atan2(first[2],first[1]);
- const angle=Math.atan2(q[1],q[0]);let delta=angle-theta0;
- while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;
- const f=clamp((height-below)/(above-below),0,1),w=sm(f);
- const radialSpeed=dot(q,v)/Math.max(radius,1e-12),angularSpeed=(q[0]*v[1]-q[1]*v[0])/Math.max(radius*radius,1e-12);
- const dw=f>0&&f<1?30*f*f*(1-f)*(1-f)*radialSpeed/(above-below):0;
- const theta=theta0+delta*w,omega=angularSpeed*w+delta*dw,c=Math.cos(theta),s=Math.sin(theta);
- return {q:[radius*c,radius*s,q[2]],v:[radialSpeed*c-radius*s*omega,radialSpeed*s+radius*c*omega,v[2]]};
+// Shape-preserving Hermite curves keep both height and downrange motion
+// monotonic. Position and heading are always derived from this same function.
+function monotoneCurve(xs,ys,startSlope=0,endSlope=0){
+ const h=xs.slice(1).map((x,i)=>x-xs[i]),d=h.map((v,i)=>(ys[i+1]-ys[i])/v),slopes=[startSlope];
+ for(let i=1;i<xs.length-1;i++){
+  if(d[i-1]*d[i]<=0)slopes.push(0);
+  else {const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];slopes.push((w1+w2)/(w1/d[i-1]+w2/d[i]));}
+ }
+ slopes.push(endSlope);
+ return x=>{
+  let i=xs.findIndex((v,j)=>j<xs.length-1&&x<xs[j+1]);if(i<0)i=xs.length-2;
+  const span=h[i],u=clamp((x-xs[i])/span,0,1),u2=u*u,u3=u2*u,a=ys[i],b=ys[i+1],av=slopes[i],bv=slopes[i+1];
+  return {value:(2*u3-3*u2+1)*a+(u3-2*u2+u)*span*av+(-2*u3+3*u2)*b+(u3-u2)*span*bv,
+   derivative:((6*u2-6*u)*a+(3*u2-4*u+1)*span*av+(-6*u2+6*u)*b+(3*u2-2*u)*span*bv)/span};
+ };
+}
+function departureAscent(b,scale,first,last){
+ const end=last.slice(1,4),endVelocity=last.slice(4,7),endRadius=L(end),duration=last[0];
+ const theta0=Math.atan2(first[2],first[1]);let angle=Math.atan2(end[1],end[0])-theta0;
+ while(angle<0)angle+=Math.PI*2;
+ const h=endRadius-N.R,hover=Math.min(.018/scale,h*.12),runAngle=Math.min(.18/b.radius,angle*.03);
+ const times=[0,.018,.055,.12,.35,.75,1];
+ const heightCurve=monotoneCurve(times,[0,hover,hover,Math.max(hover*3,h*.0018),h*.18,h*.88,h],0,dot(end,endVelocity)/endRadius*duration);
+ const angleCurve=monotoneCurve(times,[0,0,runAngle,Math.max(runAngle*2,angle*.0018),Math.max(runAngle*2.8,angle*.05),angle*.51,angle],0,(end[0]*endVelocity[1]-end[1]*endVelocity[0])/(endRadius*endRadius)*duration);
+ return t=>{
+  const h=heightCurve(t/duration),a=angleCurve(t/duration),radius=N.R+h.value,theta=theta0+a.value,c=Math.cos(theta),s=Math.sin(theta),vr=h.derivative/duration,omega=a.derivative/duration;
+  return {q:[radius*c,radius*s,0],v:[vr*c-radius*s*omega,vr*s+radius*c*omega,0]};
+ };
 }
 function near(b,dir,arr=false){
  const scale=b.radius/N.R,ts=Math.sqrt(scale**3*N.mass/Math.max(b.mass,1e-15)),center=pos(b);
@@ -59,9 +75,14 @@ function near(b,dir,arr=false){
  const inclination=(hash('port-plane:'+b.id)/4294967296-.5)*Math.PI*.6;
  const fixedDirection=[Math.cos(yaw)*Math.cos(inclination),Math.sin(yaw)*Math.cos(inclination),Math.sin(inclination)];
  const frame=dirFrame(fixedDirection),theta=Math.atan2(last[5],last[4]),sign=arr?-1:1;
- const rows=sample.map(r=>{
+ const orbitRow=N.rows.find(r=>r[0]>=N.events[0]),ascent=departureAscent(b,scale,sample[0],orbitRow);
+ // Include every manoeuvre knot, not just the legacy table's sample times.
+ const extra=[.018,.055,.12,.35,.75].map(f=>N.events[0]*f);
+ const sampledTimes=[...new Set([...sample.map(r=>r[0]),...extra])].sort((a,b)=>a-b);
+ const rows=sampledTimes.map(t=>{
+  const r=sample.find(r=>r[0]===t)||[t,0,0,0,0,0,0,logmix(sample[0][7],orbitRow[7],t/N.events[0])];
   let qp=r.slice(1,4),vp=r.slice(4,7);
-  if(r[0]<=N.events[0]){const vertical=verticalAscent(qp,vp,sample[0],Math.min(3,b.radius*.005)/scale,Math.min(60,b.radius*.03)/scale);qp=vertical.q;vp=vertical.v;}
+  if(t<=N.events[0]){const controlled=ascent(t);qp=controlled.q;vp=controlled.v;}
   const q=[qp[0]*Math.cos(theta)+qp[1]*Math.sin(theta),-qp[0]*Math.sin(theta)+qp[1]*Math.cos(theta),qp[2]];
   const v=[vp[0]*Math.cos(theta)+vp[1]*Math.sin(theta),-vp[0]*Math.sin(theta)+vp[1]*Math.cos(theta),vp[2]];
   const relative=rot(M(q,scale),frame),derivative=rot(M(v,scale/ts),frame),vel=M(derivative,sign);
@@ -125,6 +146,7 @@ function displayFraction(s,u){
  return a/(a+b);
 }
 function nearTimeFraction(s,u){
+ if(s.launchTimeCurve)return s.arr?1-s.launchTimeCurve(1-u).value:s.launchTimeCurve(u).value;
  const a=s.displayTimeSlope0??1,b=s.displayTimeSlope1??1,u2=u*u,u3=u2*u;
  return clamp(-2*u3+3*u2+(u3-2*u2+u)*a+(u3-u2)*b,0,1);
 }
@@ -155,6 +177,12 @@ function build(a,b,use=true){if(a.id===b.id)throw Error('请选择不同的出�
  for(let i=0;i<stages.length;i++){const s=stages[i];if(s.kind!=='near')continue;const rate=s.duration/s.preview,left=stages[i-1],right=stages[i+1];
   s.displayTimeSlope0=left?.kind==='near'?harmonic(left.duration/left.preview,rate)/rate:1;
   s.displayTimeSlope1=right?.kind==='near'?harmonic(right.duration/right.preview,rate)/rate:1;
+  if((!s.arr&&s.phaseIndex===0)||(s.arr&&s.phaseIndex===3)){
+   // Spend the opening seconds close enough to read the lift, low translation
+   // and bank into climb. Physical time then accelerates continuously to orbit.
+   const endSlope=s.arr?s.displayTimeSlope0:s.displayTimeSlope1;
+   s.launchTimeCurve=monotoneCurve([0,.12,.32,.5,.69,.85,1],[0,.018,.055,.12,.35,.75,1],.15,endSlope);
+  }
  }
  const joinRates=stages.slice(1).map((right,i)=>{const left=stages[i];
   if(left.kind==='near')return sampleNear(left.rows,left.nearEnd,left.arr).v*left.duration/left.preview;
@@ -182,7 +210,7 @@ function state(m,t){
  if(s.kind==='near'){
   const q=sampleNear(s.rows,lerp(s.nearStart,s.nearEnd,s.duration?dt/s.duration:u),s.arr);
   relativePosition=q.relative;relativeVelocity=q.velocity;p=V(s.track.center,q.relative);dir=q.dir;v=q.v;k=q.k;
-  heightKm=Math.max(0,L(q.relative)-s.body.radius);
+  const rawHeight=L(q.relative)-s.body.radius;heightKm=Math.abs(rawHeight)<1e-8?0:Math.max(0,rawHeight);
   progress=clamp(Math.abs(q.arc-s.nearArc0),0,s.length);if(u===0)progress=0;if(u===1)progress=s.length;local=true;
  }else if(s.kind==='jump'){
   p=u<.5?s.from:s.to;

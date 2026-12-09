@@ -1,1 +1,13 @@
-{"name":"xinghai-navigation","version":"0.8.0","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"three":"0.170.0","esbuild":"0.24.2"}}
+{
+  "name": "xinghai-navigation",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "esbuild": "0.24.2"
+  }
+}

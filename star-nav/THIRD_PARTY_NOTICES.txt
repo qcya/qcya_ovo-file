@@ -1,4 +1,4 @@
-Xinghai Navigation V0.8
+Xinghai Navigation V0.9
 
 Three.js r170: MIT license
 The MIT License
@@ -27,3 +27,5 @@ Earth texture: Three.js r170 example asset, examples/textures/planets/earth_atmo
 https://github.com/mrdoob/three.js/tree/r170/examples/textures/planets
 
 Celestial catalogue: approximate retained V0.6 sample; NASA Solar System and Exoplanet Archive are reference sources. Surface terrain, ports, future phases, wormholes and warp rules are fictional or simulated.
+
+Extended atlas catalogue and generated visual references: see assets/atlas/ATTRIBUTION.md.

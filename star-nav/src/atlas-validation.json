@@ -1,0 +1,119 @@
+{
+  "version": "atlas-art-0.9.2",
+  "passed": true,
+  "catalog": {
+    "hygStarEntries": 2488,
+    "routeSystems": 9,
+    "routeBodies": 60,
+    "externalGalaxies": 108,
+    "galaxiesIncludingMilkyWay": 109
+  },
+  "projection": {
+    "galacticLongitude90Vector": [
+      26000,
+      -1,
+      -5.551115123125783e-17
+    ],
+    "neighborWindows": [
+      {
+        "width": 390,
+        "height": 844,
+        "visible": 90
+      },
+      {
+        "width": 520,
+        "height": 900,
+        "visible": 88
+      },
+      {
+        "width": 384,
+        "height": 680,
+        "visible": 85
+      }
+    ]
+  },
+  "precision": [
+    {
+      "id": "earth",
+      "oneMetrePixels": 0.000024128151380864438,
+      "relativeError": 0.0000029433221917507524
+    },
+    {
+      "id": "moon",
+      "oneMetrePixels": 0.00008847729503713708,
+      "relativeError": 0.0000029429971504235652
+    },
+    {
+      "id": "jupiter",
+      "oneMetrePixels": 0.0000021987139575685433,
+      "relativeError": 0.00003713578210762236
+    },
+    {
+      "id": "saturn",
+      "oneMetrePixels": 0.000001457514429148432,
+      "relativeError": 0.0000910873070447682
+    },
+    {
+      "id": "ceres",
+      "oneMetrePixels": 0.0003272710677606483,
+      "relativeError": 0.000005070731352363467
+    },
+    {
+      "id": "bennu",
+      "oneMetrePixels": 0.627425389884479,
+      "relativeError": 0.000005070766996073672
+    }
+  ],
+  "wholeObject": [
+    {
+      "id": "earth",
+      "fullAssetDiameterPixels": 409.92,
+      "availablePixels": 427,
+      "ratio": 0.9600000000000001
+    },
+    {
+      "id": "moon",
+      "fullAssetDiameterPixels": 409.92,
+      "availablePixels": 427,
+      "ratio": 0.9600000000000001
+    },
+    {
+      "id": "jupiter",
+      "fullAssetDiameterPixels": 409.92,
+      "availablePixels": 427,
+      "ratio": 0.9600000000000001
+    },
+    {
+      "id": "saturn",
+      "fullAssetDiameterPixels": 409.92,
+      "availablePixels": 427,
+      "ratio": 0.9600000000000001
+    },
+    {
+      "id": "ceres",
+      "fullAssetDiameterPixels": 409.92,
+      "availablePixels": 427,
+      "ratio": 0.9600000000000001
+    },
+    {
+      "id": "bennu",
+      "fullAssetDiameterPixels": 409.92,
+      "availablePixels": 427,
+      "ratio": 0.9600000000000001
+    }
+  ],
+  "assets": {
+    "images": 76,
+    "totalBytes": 1757950,
+    "staticPreRendered": true,
+    "versionedCacheURL": true
+  },
+  "limits": [
+    "Catalog snapshot positions, not a live ephemeris.",
+    "Catalog galactic-plane projection omits height on the 2D map.",
+    "Distant markers have a readable minimum size; only close whole-object disks use physical radius.",
+    "Galaxy density, star surfaces and unmapped planetary terrain are illustrative.",
+    "HYG display radii use luminosity/spectral estimates; composite systems are approximate.",
+    "Browser interaction and visible appearance require the separate live UI review."
+  ]
+}

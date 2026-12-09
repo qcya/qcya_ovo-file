@@ -178,7 +178,7 @@ try {
     const { voice } = fixture();
     const intro = voice.intro({ b: { name: '比邻星 b' }, distance: 4.25 * 9460730472580.8, duration: 342 * 86400 });
     assert.match(intro, /^准备出发，前往比邻星 b。全程约4.25光年。预计航行342天。/);
-    assert.equal(voice.stage({ s: { kind: 'near', phaseIndex: 0, body: { style: 'earth' } } }), '垂直起飞，随后转入爬升航迹。');
+    assert.match(voice.stage({ s: { kind: 'near', phaseIndex: 0, body: { style: 'earth' } } }), /离地悬停.*低空前移.*爬升/);
     assert.match(voice.arrival({ b: { name: '木星', style: 'jupiter' } }), /浮空港/);
   });
   console.log(JSON.stringify({ passed: true, scenarios: passed, captionTiming: 'onstart or explicit fallback', rate: 1.16, startDeadlineMs: 1200 }));

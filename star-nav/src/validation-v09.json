@@ -1,0 +1,281 @@
+{
+  "version": "0.9",
+  "date": "2026-12-09",
+  "scope": "Automated checks and actual managed-browser visual review before GitHub Pages publication",
+  "engine": {
+    "passed": true,
+    "routes": 8,
+    "directionSamples": 12616,
+    "minDirectionCosine": 0.999999999134261,
+    "minJoinDirectionCosine": 0.9999999999999994,
+    "maxJoinGapKm": 0,
+    "maxDisplaySpeedJump": 0.0002289419634617386,
+    "reports": [
+      {
+        "from": "earth",
+        "to": "proxb",
+        "stages": 11,
+        "minDirectionCosine": 0.9999999993887072,
+        "minHeightKm": -9.094947017729282e-13
+      },
+      {
+        "from": "proxb",
+        "to": "earth",
+        "stages": 11,
+        "minDirectionCosine": 0.9999999993195063,
+        "minHeightKm": -9.094947017729282e-13
+      },
+      {
+        "from": "earth",
+        "to": "moon",
+        "stages": 9,
+        "minDirectionCosine": 0.9999999999974274,
+        "minHeightKm": -9.094947017729282e-13
+      },
+      {
+        "from": "moon",
+        "to": "earth",
+        "stages": 9,
+        "minDirectionCosine": 0.9999999999939252,
+        "minHeightKm": -9.094947017729282e-13
+      },
+      {
+        "from": "proxb",
+        "to": "blue",
+        "stages": 15,
+        "minDirectionCosine": 0.999999999996784,
+        "minHeightKm": 0
+      },
+      {
+        "from": "blue",
+        "to": "proxb",
+        "stages": 15,
+        "minDirectionCosine": 0.9999999993945038,
+        "minHeightKm": 0
+      },
+      {
+        "from": "jupiter",
+        "to": "europa",
+        "stages": 9,
+        "minDirectionCosine": 0.999999999134261,
+        "minHeightKm": -2.2737367544323206e-13
+      },
+      {
+        "from": "europa",
+        "to": "jupiter",
+        "stages": 9,
+        "minDirectionCosine": 0.9999999992743691,
+        "minHeightKm": -2.2737367544323206e-13
+      }
+    ]
+  },
+  "flight": {
+    "passed": true,
+    "plannedRoutes": 118,
+    "hoverHeightMetres": 17.99999999911961,
+    "lowTranslationMetres": 180.0005085305317,
+    "maxBelowSurfaceKm": 2.9103830456733704e-11
+  },
+  "atlas": {
+    "version": "atlas-art-0.9.2",
+    "passed": true,
+    "catalog": {
+      "hygStarEntries": 2488,
+      "routeSystems": 9,
+      "routeBodies": 60,
+      "externalGalaxies": 108,
+      "galaxiesIncludingMilkyWay": 109
+    },
+    "projection": {
+      "galacticLongitude90Vector": [
+        26000,
+        -1,
+        -5.551115123125783e-17
+      ],
+      "neighborWindows": [
+        {
+          "width": 390,
+          "height": 844,
+          "visible": 90
+        },
+        {
+          "width": 520,
+          "height": 900,
+          "visible": 88
+        },
+        {
+          "width": 384,
+          "height": 680,
+          "visible": 85
+        }
+      ]
+    },
+    "precision": [
+      {
+        "id": "earth",
+        "oneMetrePixels": 2.4128151380864438e-05,
+        "relativeError": 2.9433221917507524e-06
+      },
+      {
+        "id": "moon",
+        "oneMetrePixels": 8.847729503713708e-05,
+        "relativeError": 2.9429971504235652e-06
+      },
+      {
+        "id": "jupiter",
+        "oneMetrePixels": 2.1987139575685433e-06,
+        "relativeError": 3.713578210762236e-05
+      },
+      {
+        "id": "saturn",
+        "oneMetrePixels": 1.457514429148432e-06,
+        "relativeError": 9.10873070447682e-05
+      },
+      {
+        "id": "ceres",
+        "oneMetrePixels": 0.0003272710677606483,
+        "relativeError": 5.070731352363467e-06
+      },
+      {
+        "id": "bennu",
+        "oneMetrePixels": 0.627425389884479,
+        "relativeError": 5.070766996073672e-06
+      }
+    ],
+    "wholeObject": [
+      {
+        "id": "earth",
+        "fullAssetDiameterPixels": 409.92,
+        "availablePixels": 427,
+        "ratio": 0.9600000000000001
+      },
+      {
+        "id": "moon",
+        "fullAssetDiameterPixels": 409.92,
+        "availablePixels": 427,
+        "ratio": 0.9600000000000001
+      },
+      {
+        "id": "jupiter",
+        "fullAssetDiameterPixels": 409.92,
+        "availablePixels": 427,
+        "ratio": 0.9600000000000001
+      },
+      {
+        "id": "saturn",
+        "fullAssetDiameterPixels": 409.92,
+        "availablePixels": 427,
+        "ratio": 0.9600000000000001
+      },
+      {
+        "id": "ceres",
+        "fullAssetDiameterPixels": 409.92,
+        "availablePixels": 427,
+        "ratio": 0.9600000000000001
+      },
+      {
+        "id": "bennu",
+        "fullAssetDiameterPixels": 409.92,
+        "availablePixels": 427,
+        "ratio": 0.9600000000000001
+      }
+    ],
+    "assets": {
+      "images": 76,
+      "totalBytes": 1757950,
+      "staticPreRendered": true,
+      "versionedCacheURL": true
+    },
+    "limits": [
+      "Catalog snapshot positions, not a live ephemeris.",
+      "Catalog galactic-plane projection omits height on the 2D map.",
+      "Distant markers have a readable minimum size; only close whole-object disks use physical radius.",
+      "Galaxy density, star surfaces and unmapped planetary terrain are illustrative.",
+      "HYG display radii use luminosity/spectral estimates; composite systems are approximate.",
+      "Browser interaction and visible appearance require the separate live UI review."
+    ]
+  },
+  "speech": {
+    "passed": true,
+    "scenarios": 9,
+    "captionTiming": "actual speech onstart event or explicit unavailable/timeout fallback",
+    "rate": 1.16,
+    "startDeadlineMs": 1200
+  },
+  "camera": {
+    "method": "CPU projection audit supplied by flight implementation agent",
+    "routes": [
+      "earth→proxb",
+      "earth→moon",
+      "jupiter→earth",
+      "proxb→blue"
+    ],
+    "samplingSeconds": 0.032,
+    "nonWormholeShipOffscreenSamples": 0,
+    "maxNormalizedCameraJoinGap": 5.2e-08,
+    "maxRotationDegreesPerSampleRange": [
+      0.78,
+      2.32
+    ]
+  },
+  "browser": {
+    "backend": "canvas",
+    "webglAvailable": false,
+    "mandarinVoiceAvailable": false,
+    "checks": [
+      "Top simulated phone status bar and bottom home gesture indicator are absent",
+      "Actual ship at 0, 2, 5, 8 and 12 seconds: gear on platform, downward lift jets, low translation, gradual nose-up climb; +Z points ahead during forward flight",
+      "New lifting-body hull, canopy, short wings and twin fins visible; previous hull/canopy triangle overlap eliminated",
+      "24 km and approximately 400 km surface views rechecked after bilinear sampling and mipmap repair: large nearest-neighbor square artifacts removed",
+      "49.89 s to 49.94 s: Earth and ship positions retained through near-space to system-stage handover",
+      "68.6 s: Sun, eight planets and Moon retained in the wider solar-system scene",
+      "Milky Way view: revised diffuse arms, embedded local arm and labeled Sun location",
+      "Neighboring-galaxy preset reports 88 visible galaxy entries in the actual review viewport",
+      "Earth, Moon, Jupiter and Sun show whole-body visuals; Earth max zoom prevents moving inside the planet",
+      "Bennu: irregular rubble visual, 245 m radius label, metre scale bar, maxZoom=true at minimum span",
+      "Sirius is searchable and viewable without a route; card clearly states route unavailable",
+      "Search result layering fixed and mouse click selection retested",
+      "Map selection of Proxima b → plan route → ready 3D flight verified"
+    ],
+    "limitations": [
+      "No WebGL visual inspection in this browser",
+      "No actual Mandarin female voice audition; callbacks and fallback verified with controlled tests",
+      "Procedural appearances and scripted future performance are illustrative",
+      "The remote browser RAF schedule remained slow despite 28–39 ms total frame CPU. Hardware WebGL recording frame rate is unverified."
+    ]
+  },
+  "performance": {
+    "status": "Optimized Canvas drawing CPU verified in the actual review browser; end-to-end recording frame rate not certified",
+    "initialCanvasSamplesMs": {
+      "surface": 112.3,
+      "24km": 76.8,
+      "400km": 94.9
+    },
+    "optimizedCanvasSamplesMs": {
+      "surface": 27.6,
+      "24km": 28.0,
+      "400km": 37.4
+    },
+    "optimizedFullFrameCpuMs": {
+      "surface": 28.8,
+      "24km": 28.7,
+      "400km": 39.0
+    },
+    "actualBrowserRafIntervalMsObserved": [
+      449.16,
+      601.7
+    ],
+    "note": "The remote review browser still delivered RAF callbacks much more slowly than the measured frame CPU time. Closing duplicate task previews did not remove this behavior; foreground visibility control is unavailable. CPU cost is not presented as an FPS guarantee.",
+    "planetSampling": "256 px internal width, adaptive reduction to 224 px; bilinear texture sampling and upsampling",
+    "shipGeometry": "Unreduced geometry and independent depth buffer retained"
+  },
+  "scientificBoundaries": [
+    "Catalog existence is separate from fictional route availability",
+    "HYG and nearby-galaxy positions are catalog snapshots projected to a Galactic plane; map separation is not a three-dimensional route length",
+    "Minimum distant icon sizes aid selection and are not physical diameters",
+    "Unmapped surfaces, stellar photospheres and galaxy morphology textures are class-based illustrations",
+    "Warp, wormholes, ports, ship lift ability, future orbital phases and time compression are fictional simulation rules",
+    "The path is continuous but is not a full multibody or aerodynamic simulation",
+    "Twelve displayed angular decimals describe a calculation format, not astrometric certainty"
+  ]
+}
