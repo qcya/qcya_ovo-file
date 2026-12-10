@@ -1,0 +1,9 @@
+{
+  "version": "1.1.0",
+  "navigationSystems": 25,
+  "navigationBodies": 846,
+  "solidLandingBodies": 699,
+  "voice": "Microsoft Yaoyao",
+  "camera": "left-select_middle-pan_right-orbit",
+  "surface": "continuous-sphere"
+}

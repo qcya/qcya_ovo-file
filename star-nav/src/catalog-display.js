@@ -17,7 +17,10 @@ const SYSTEM_NAMES={sol:'太阳系',proxima:'比邻星系',ross128:'罗斯 128 �
 const clean=s=>String(s||'').replace(/（[^）]*）|\s*\([^)]*\)/g,'').trim();
 export function displaySystemName(s){return SYSTEM_NAMES[typeof s==='string'?s:s?.id]||clean(typeof s==='string'?s:s?.name);}
 export function displayBodyName(b){const n=typeof b==='string'?b:b?.name;return clean(n).replace(/^55 Cancri\s*/,'巨蟹座 55 ').replace(/^Ross\s*/,'罗斯 ');}
+/** Search labels retain catalogue names and permanent numbers even when the
+ * visible label uses an authoritative Chinese name. */
+export function bodySearchText(b){return [displayBodyName(b),b?.name,b?.archiveName,b?.id,b?.number,b?.sourceCode,...(Array.isArray(b?.aliases)?b.aliases:[])].filter(Boolean).join(' ').normalize('NFKD').toLowerCase();}
 export function displayStarName(s){return s?.id==='sol'?'太阳':displaySystemName(s).replace(/恒星系|星系|系$/g,'').trim();}
 export function bodyCategory(b){if(b?.real===false)return'fictional';if(b?.parent)return'moon';if(b?.system!=='sol')return'exoplanet';if(PLANETS.has(b.id))return'planet';if(DWARFS.has(b.id))return'dwarf';return'asteroid';}
 export function bodyType(b){const cat=bodyCategory(b);if(cat==='planet'){if(['jupiter','saturn'].includes(b.id))return'气态巨行星';if(['uranus','neptune'].includes(b.id))return'冰巨行星';return'岩石行星';}return BODY_CATEGORY_LABELS[cat]||'天体';}
-export const NAME_SOURCES=[['香港太空馆 · 亮星中英对照表','https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html'],['NASA · 太阳系行星','https://science.nasa.gov/solar-system/planets/'],['NASA · 矮行星','https://science.nasa.gov/dwarf-planets/']];
+export const NAME_SOURCES=[['香港太空馆 · 亮星中英对照表','https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html'],['NASA · 太阳系行星','https://science.nasa.gov/solar-system/planets/'],['NASA · 矮行星','https://science.nasa.gov/dwarf-planets/'],['国家天文科学数据中心 · 小行星中英名','https://nadc.china-vo.org/res/r80032/?lang=zh_CN'],['JPL · 天然卫星平均轨道根数','https://ssd.jpl.nasa.gov/sats/elem/'],['JPL · 天然卫星物理参数','https://ssd.jpl.nasa.gov/sats/phys_par/']];

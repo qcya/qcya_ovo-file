@@ -1,0 +1,3187 @@
+[
+  {
+    "english": "Achilles",
+    "chinese": "阿基里斯",
+    "termId": 69
+  },
+  {
+    "english": "Adonis",
+    "chinese": "阿多尼斯",
+    "termId": 82
+  },
+  {
+    "english": "Aegina",
+    "chinese": "河神星",
+    "termId": 93
+  },
+  {
+    "english": "Aegle",
+    "chinese": "辉神星",
+    "termId": 95
+  },
+  {
+    "english": "Aneas",
+    "chinese": "阿涅阿斯",
+    "termId": 96
+  },
+  {
+    "english": "Agamemnon",
+    "chinese": "阿伽梅农",
+    "termId": 97
+  },
+  {
+    "english": "Aglaja",
+    "chinese": "仁神星",
+    "termId": 99
+  },
+  {
+    "english": "Albert",
+    "chinese": "阿尔伯特",
+    "termId": 137
+  },
+  {
+    "english": "Alexandra",
+    "chinese": "哲女星",
+    "termId": 146
+  },
+  {
+    "english": "Alkmene",
+    "chinese": "怨女星",
+    "termId": 182
+  },
+  {
+    "english": "Altjira",
+    "chinese": "寰神星",
+    "termId": 211
+  },
+  {
+    "english": "Amalthea",
+    "chinese": "羊神星",
+    "termId": 219
+  },
+  {
+    "english": "Amor",
+    "chinese": "阿莫尔",
+    "termId": 224
+  },
+  {
+    "english": "Amphitrite",
+    "chinese": "海后星",
+    "termId": 227
+  },
+  {
+    "english": "Anchises",
+    "chinese": "安希塞斯",
+    "termId": 230
+  },
+  {
+    "english": "Angelina",
+    "chinese": "安杰利纳",
+    "termId": 236
+  },
+  {
+    "english": "Anglee",
+    "chinese": "李安",
+    "termId": 237
+  },
+  {
+    "english": "Anhui",
+    "chinese": "安徽",
+    "termId": 240
+  },
+  {
+    "english": "Anshan",
+    "chinese": "鞍山",
+    "termId": 247
+  },
+  {
+    "english": "Antilochus",
+    "chinese": "安蒂洛库斯",
+    "termId": 252
+  },
+  {
+    "english": "Antiope",
+    "chinese": "休神星",
+    "termId": 253
+  },
+  {
+    "english": "Aoyunzhiyuanzhe",
+    "chinese": "奥运志愿者",
+    "termId": 260
+  },
+  {
+    "english": "Apollo",
+    "chinese": "阿波罗",
+    "termId": 264
+  },
+  {
+    "english": "Apophis",
+    "chinese": "毁神星",
+    "termId": 273
+  },
+  {
+    "english": "Ara",
+    "chinese": "阿拉",
+    "termId": 282
+  },
+  {
+    "english": "Arete",
+    "chinese": "阿雷特",
+    "termId": 294
+  },
+  {
+    "english": "Arethusa",
+    "chinese": "源神星",
+    "termId": 295
+  },
+  {
+    "english": "Ariadne",
+    "chinese": "爱女星",
+    "termId": 298
+  },
+  {
+    "english": "Artemis",
+    "chinese": "群女星",
+    "termId": 315
+  },
+  {
+    "english": "Asia",
+    "chinese": "亚女星; 亚细亚",
+    "termId": 322
+  },
+  {
+    "english": "Astraea",
+    "chinese": "义神星",
+    "termId": 328
+  },
+  {
+    "english": "Atalante",
+    "chinese": "驰神星",
+    "termId": 356
+  },
+  {
+    "english": "Ate",
+    "chinese": "苟神星",
+    "termId": 357
+  },
+  {
+    "english": "Aten",
+    "chinese": "阿登",
+    "termId": 358
+  },
+  {
+    "english": "Aurora",
+    "chinese": "彩神星",
+    "termId": 375
+  },
+  {
+    "english": "Ausonia",
+    "chinese": "奥索尼亚",
+    "termId": 378
+  },
+  {
+    "english": "Bajin",
+    "chinese": "巴金",
+    "termId": 426
+  },
+  {
+    "english": "Bamberga",
+    "chinese": "班贝格",
+    "termId": 441
+  },
+  {
+    "english": "Bauhinia",
+    "chinese": "洋紫荆",
+    "termId": 454
+  },
+  {
+    "english": "Bavaria",
+    "chinese": "巴伐利亚",
+    "termId": 458
+  },
+  {
+    "english": "Beatrix",
+    "chinese": "欣女星",
+    "termId": 468
+  },
+  {
+    "english": "Beiguan",
+    "chinese": "北京天文馆",
+    "termId": 479
+  },
+  {
+    "english": "Beijingaoyun",
+    "chinese": "北京奥运",
+    "termId": 481
+  },
+  {
+    "english": "Beijingdaxue",
+    "chinese": "北京大学",
+    "termId": 482
+  },
+  {
+    "english": "Beishida",
+    "chinese": "北师大",
+    "termId": 483
+  },
+  {
+    "english": "Beishizhang",
+    "chinese": "贝时璋",
+    "termId": 484
+  },
+  {
+    "english": "Bellona",
+    "chinese": "战神星",
+    "termId": 487
+  },
+  {
+    "english": "Bettina",
+    "chinese": "贝蒂",
+    "termId": 508
+  },
+  {
+    "english": "Biandepei",
+    "chinese": "卞德培",
+    "termId": 511
+  },
+  {
+    "english": "Brucia",
+    "chinese": "布鲁斯",
+    "termId": 598
+  },
+  {
+    "english": "Kalliope",
+    "chinese": "司赋星",
+    "termId": 649
+  },
+  {
+    "english": "Camilla",
+    "chinese": "驶神星",
+    "termId": 663
+  },
+  {
+    "english": "Ceres",
+    "chinese": "谷神星",
+    "termId": 769
+  },
+  {
+    "english": "Chaliubieju",
+    "chinese": "查刘璧如",
+    "termId": 777
+  },
+  {
+    "english": "Chang",
+    "chinese": "张钰哲",
+    "termId": 794
+  },
+  {
+    "english": "Chang'e",
+    "chinese": "嫦娥",
+    "termId": 795
+  },
+  {
+    "english": "Changchun",
+    "chinese": "长春",
+    "termId": 798
+  },
+  {
+    "english": "Changjiangcun",
+    "chinese": "长江村",
+    "termId": 799
+  },
+  {
+    "english": "Changshi",
+    "chinese": "常熟",
+    "termId": 800
+  },
+  {
+    "english": "Chanmatchun",
+    "chinese": "陈密珍",
+    "termId": 801
+  },
+  {
+    "english": "Chanwainam",
+    "chinese": "陈伟南",
+    "termId": 802
+  },
+  {
+    "english": "Chanyikhei",
+    "chinese": "陈易希",
+    "termId": 803
+  },
+  {
+    "english": "Chaokuangpiu",
+    "chinese": "曹光彪",
+    "termId": 804
+  },
+  {
+    "english": "Chaoyichi",
+    "chinese": "赵依祈",
+    "termId": 805
+  },
+  {
+    "english": "Chaozhou",
+    "chinese": "潮州",
+    "termId": 806
+  },
+  {
+    "english": "Chen Jiageng",
+    "chinese": "陈嘉庚",
+    "termId": 814
+  },
+  {
+    "english": "Chendonghua",
+    "chinese": "陈栋华",
+    "termId": 815
+  },
+  {
+    "english": "Chenfangyun",
+    "chinese": "陈芳允",
+    "termId": 816
+  },
+  {
+    "english": "Chengbruce",
+    "chinese": "郑崇华",
+    "termId": 817
+  },
+  {
+    "english": "Chengdu",
+    "chinese": "成都",
+    "termId": 818
+  },
+  {
+    "english": "Chengmaolan",
+    "chinese": "程茂兰",
+    "termId": 819
+  },
+  {
+    "english": "Yungchieh",
+    "chinese": "陈永介",
+    "termId": 820
+  },
+  {
+    "english": "Chenhungjen",
+    "chinese": "陈泓任",
+    "termId": 821
+  },
+  {
+    "english": "Chenjiansheng",
+    "chinese": "陈建生",
+    "termId": 822
+  },
+  {
+    "english": "Chenjingrun",
+    "chinese": "陈景润",
+    "termId": 823
+  },
+  {
+    "english": "Chenkegong",
+    "chinese": "陈克攻",
+    "termId": 824
+  },
+  {
+    "english": "Chenqian",
+    "chinese": "陈骞",
+    "termId": 825
+  },
+  {
+    "english": "Chentao",
+    "chinese": "陈韬",
+    "termId": 826
+  },
+  {
+    "english": "Chentsaiwei",
+    "chinese": "蔡辰葳",
+    "termId": 827
+  },
+  {
+    "english": "Chern",
+    "chinese": "陈省身",
+    "termId": 828
+  },
+  {
+    "english": "Chiayi",
+    "chinese": "嘉义",
+    "termId": 830
+  },
+  {
+    "english": "China",
+    "chinese": "中华",
+    "termId": 832
+  },
+  {
+    "english": "Ching-Sung Yu",
+    "chinese": "余青松",
+    "termId": 835
+  },
+  {
+    "english": "Chiron",
+    "chinese": "喀戎",
+    "termId": 836
+  },
+  {
+    "english": "Choikaiyau",
+    "chinese": "蔡继有",
+    "termId": 839
+  },
+  {
+    "english": "Chongqing",
+    "chinese": "重庆",
+    "termId": 840
+  },
+  {
+    "english": "Chowmeeyee",
+    "chinese": "周美儿",
+    "termId": 842
+  },
+  {
+    "english": "Chryseis",
+    "chinese": "赫露斯",
+    "termId": 848
+  },
+  {
+    "english": "Chungchiyung",
+    "chinese": "钟期荣",
+    "termId": 850
+  },
+  {
+    "english": "Chushuho",
+    "chinese": "朱树豪",
+    "termId": 851
+  },
+  {
+    "english": "Chuwinghung",
+    "chinese": "朱永鸿",
+    "termId": 852
+  },
+  {
+    "english": "Circe",
+    "chinese": "巫神星",
+    "termId": 853
+  },
+  {
+    "english": "Concordia",
+    "chinese": "协神星",
+    "termId": 889
+  },
+  {
+    "english": "Confucius",
+    "chinese": "孔子",
+    "termId": 891
+  },
+  {
+    "english": "Cybele",
+    "chinese": "原神星",
+    "termId": 957
+  },
+  {
+    "english": "Dabu",
+    "chinese": "大埔",
+    "termId": 992
+  },
+  {
+    "english": "Daiwensai",
+    "chinese": "戴文赛",
+    "termId": 995
+  },
+  {
+    "english": "Dalian",
+    "chinese": "大连",
+    "termId": 997
+  },
+  {
+    "english": "Danaë",
+    "chinese": "囚神星",
+    "termId": 998
+  },
+  {
+    "english": "Danieltsui",
+    "chinese": "崔琦",
+    "termId": 999
+  },
+  {
+    "english": "Daphne",
+    "chinese": "桂神星",
+    "termId": 1001
+  },
+  {
+    "english": "Davida",
+    "chinese": "戴维",
+    "termId": 1009
+  },
+  {
+    "english": "Diana",
+    "chinese": "月神星",
+    "termId": 1057
+  },
+  {
+    "english": "Dike",
+    "chinese": "泰神星",
+    "termId": 1062
+  },
+  {
+    "english": "Diomedes",
+    "chinese": "迪奥梅黛斯",
+    "termId": 1063
+  },
+  {
+    "english": "Dione",
+    "chinese": "坤神星",
+    "termId": 1065
+  },
+  {
+    "english": "Dongguan",
+    "chinese": "东莞",
+    "termId": 1081
+  },
+  {
+    "english": "Doris",
+    "chinese": "昏神星",
+    "termId": 1106
+  },
+  {
+    "english": "Dufu",
+    "chinese": "杜甫",
+    "termId": 1117
+  },
+  {
+    "english": "Dunhuang",
+    "chinese": "敦煌",
+    "termId": 1120
+  },
+  {
+    "english": "Echo",
+    "chinese": "司音星",
+    "termId": 1148
+  },
+  {
+    "english": "Egeria",
+    "chinese": "芙女星",
+    "termId": 1158
+  },
+  {
+    "english": "Elpis",
+    "chinese": "乾神星",
+    "termId": 1188
+  },
+  {
+    "english": "Eos",
+    "chinese": "曙神星",
+    "termId": 1202
+  },
+  {
+    "english": "Erato",
+    "chinese": "效神星",
+    "termId": 1210
+  },
+  {
+    "english": "Eros",
+    "chinese": "爱神星",
+    "termId": 1218
+  },
+  {
+    "english": "Eugenia",
+    "chinese": "香女星; 欧亨尼娅",
+    "termId": 1224
+  },
+  {
+    "english": "Eunomia",
+    "chinese": "司法星",
+    "termId": 1232
+  },
+  {
+    "english": "Euphrosyne",
+    "chinese": "丽神星",
+    "termId": 1233
+  },
+  {
+    "english": "Eureka",
+    "chinese": "尤里卡",
+    "termId": 1236
+  },
+  {
+    "english": "Europa",
+    "chinese": "欧女星; 欧罗巴",
+    "termId": 1238
+  },
+  {
+    "english": "Eurydike",
+    "chinese": "狱神星",
+    "termId": 1250
+  },
+  {
+    "english": "Eurynome",
+    "chinese": "配女星",
+    "termId": 1252
+  },
+  {
+    "english": "Euterpe",
+    "chinese": "司箫星",
+    "termId": 1253
+  },
+  {
+    "english": "Fangfen",
+    "chinese": "方芬",
+    "termId": 1298
+  },
+  {
+    "english": "Fanyang",
+    "chinese": "杨帆",
+    "termId": 1299
+  },
+  {
+    "english": "Feijunlong",
+    "chinese": "费俊龙",
+    "termId": 1314
+  },
+  {
+    "english": "Felicitas",
+    "chinese": "祥神星",
+    "termId": 1315
+  },
+  {
+    "english": "Feronia",
+    "chinese": "期女星",
+    "termId": 1341
+  },
+  {
+    "english": "Fides",
+    "chinese": "忠神星",
+    "termId": 1345
+  },
+  {
+    "english": "Flora",
+    "chinese": "花神星",
+    "termId": 1359
+  },
+  {
+    "english": "Fongyunwah",
+    "chinese": "方润华",
+    "termId": 1366
+  },
+  {
+    "english": "Fortuna",
+    "chinese": "命神星",
+    "termId": 1375
+  },
+  {
+    "english": "Foshan",
+    "chinese": "佛山",
+    "termId": 1376
+  },
+  {
+    "english": "Frankshu",
+    "chinese": "徐遐生",
+    "termId": 1399
+  },
+  {
+    "english": "Franzia",
+    "chinese": "法兰西",
+    "termId": 1400
+  },
+  {
+    "english": "Freia",
+    "chinese": "舒女星",
+    "termId": 1409
+  },
+  {
+    "english": "Frigga",
+    "chinese": "寒神星",
+    "termId": 1425
+  },
+  {
+    "english": "Fujian",
+    "chinese": "福建",
+    "termId": 1428
+  },
+  {
+    "english": "Fuzhougezhi",
+    "chinese": "福州格致",
+    "termId": 1434
+  },
+  {
+    "english": "Gabi",
+    "chinese": "加比",
+    "termId": 1447
+  },
+  {
+    "english": "Galatea",
+    "chinese": "巫女星",
+    "termId": 1524
+  },
+  {
+    "english": "Gansu",
+    "chinese": "甘肃",
+    "termId": 1536
+  },
+  {
+    "english": "Gaoshiqi",
+    "chinese": "高士其",
+    "termId": 1538
+  },
+  {
+    "english": "Gaoyaojie",
+    "chinese": "高耀洁",
+    "termId": 1539
+  },
+  {
+    "english": "Gaspra",
+    "chinese": "加斯普拉",
+    "termId": 1540
+  },
+  {
+    "english": "Gaussia",
+    "chinese": "高斯",
+    "termId": 1552
+  },
+  {
+    "english": "Geographos",
+    "chinese": "地理星",
+    "termId": 1577
+  },
+  {
+    "english": "Germania",
+    "chinese": "德意志",
+    "termId": 1585
+  },
+  {
+    "english": "Gongyi",
+    "chinese": "巩义",
+    "termId": 1619
+  },
+  {
+    "english": "Guangcaishiye",
+    "chinese": "光彩事业",
+    "termId": 1684
+  },
+  {
+    "english": "Guangdong",
+    "chinese": "广东",
+    "termId": 1685
+  },
+  {
+    "english": "Guangxi",
+    "chinese": "广西",
+    "termId": 1686
+  },
+  {
+    "english": "Guangzhou",
+    "chinese": "广州",
+    "termId": 1687
+  },
+  {
+    "english": "Guchaohao",
+    "chinese": "谷超豪",
+    "termId": 1688
+  },
+  {
+    "english": "Gueiren",
+    "chinese": "归仁",
+    "termId": 1689
+  },
+  {
+    "english": "Guizhou",
+    "chinese": "贵州",
+    "termId": 1691
+  },
+  {
+    "english": "Guo Shou-Jing",
+    "chinese": "郭守敬",
+    "termId": 1696
+  },
+  {
+    "english": "Guyuzhou",
+    "chinese": "顾宇洲",
+    "termId": 1698
+  },
+  {
+    "english": "Hainan",
+    "chinese": "海南",
+    "termId": 1709
+  },
+  {
+    "english": "Halawe",
+    "chinese": "芝麻片糖",
+    "termId": 1711
+  },
+  {
+    "english": "Hanggao",
+    "chinese": "杭高",
+    "termId": 1732
+  },
+  {
+    "english": "Hangtianyuan",
+    "chinese": "航天员",
+    "termId": 1733
+  },
+  {
+    "english": "Harbin",
+    "chinese": "哈尔滨",
+    "termId": 1740
+  },
+  {
+    "english": "Harmonia",
+    "chinese": "谐神星",
+    "termId": 1745
+  },
+  {
+    "english": "Hebe",
+    "chinese": "韶神星",
+    "termId": 1787
+  },
+  {
+    "english": "Hebei",
+    "chinese": "河北",
+    "termId": 1788
+  },
+  {
+    "english": "Hecuba",
+    "chinese": "犬后星",
+    "termId": 1789
+  },
+  {
+    "english": "Heilongjiang",
+    "chinese": "黑龙江",
+    "termId": 1794
+  },
+  {
+    "english": "Hekate",
+    "chinese": "权神星",
+    "termId": 1795
+  },
+  {
+    "english": "Hektor",
+    "chinese": "赫克托",
+    "termId": 1796
+  },
+  {
+    "english": "Helena",
+    "chinese": "海伦; 拐女星",
+    "termId": 1797
+  },
+  {
+    "english": "Henan",
+    "chinese": "河南",
+    "termId": 1810
+  },
+  {
+    "english": "Hera",
+    "chinese": "后神星",
+    "termId": 1818
+  },
+  {
+    "english": "Herculina",
+    "chinese": "大力神星",
+    "termId": 1834
+  },
+  {
+    "english": "Hermes",
+    "chinese": "使神星",
+    "termId": 1835
+  },
+  {
+    "english": "Hertha",
+    "chinese": "沃神星",
+    "termId": 1846
+  },
+  {
+    "english": "Hesperia",
+    "chinese": "夕神星",
+    "termId": 1850
+  },
+  {
+    "english": "Hestia",
+    "chinese": "司祭星",
+    "termId": 1853
+  },
+  {
+    "english": "Heyuan",
+    "chinese": "河源",
+    "termId": 1856
+  },
+  {
+    "english": "Hidalgo",
+    "chinese": "希达尔戈",
+    "termId": 1859
+  },
+  {
+    "english": "Hilda",
+    "chinese": "希尔达",
+    "termId": 1869
+  },
+  {
+    "english": "Hohhot",
+    "chinese": "呼和浩特",
+    "termId": 1893
+  },
+  {
+    "english": "Holeungholee",
+    "chinese": "何梁何利",
+    "termId": 1897
+  },
+  {
+    "english": "Hong Kong",
+    "chinese": "香港",
+    "termId": 1906
+  },
+  {
+    "english": "Hoyin",
+    "chinese": "何贤",
+    "termId": 1916
+  },
+  {
+    "english": "Huangpu",
+    "chinese": "黄浦",
+    "termId": 1919
+  },
+  {
+    "english": "Huangrunqian",
+    "chinese": "黄润乾",
+    "termId": 1920
+  },
+  {
+    "english": "Huangshan",
+    "chinese": "黄山",
+    "termId": 1921
+  },
+  {
+    "english": "Huangsushu",
+    "chinese": "黄授书",
+    "termId": 1922
+  },
+  {
+    "english": "Hubei",
+    "chinese": "湖北",
+    "termId": 1949
+  },
+  {
+    "english": "Huhunglick",
+    "chinese": "胡鸿烈",
+    "termId": 1954
+  },
+  {
+    "english": "Huichiming",
+    "chinese": "许智明",
+    "termId": 1955
+  },
+  {
+    "english": "Hunan",
+    "chinese": "湖南",
+    "termId": 1958
+  },
+  {
+    "english": "Hungaria",
+    "chinese": "匈牙利",
+    "termId": 1960
+  },
+  {
+    "english": "Hygiea",
+    "chinese": "健神星",
+    "termId": 1980
+  },
+  {
+    "english": "Ianthe",
+    "chinese": "佳女星",
+    "termId": 2029
+  },
+  {
+    "english": "Icarus",
+    "chinese": "伊卡洛斯",
+    "termId": 2032
+  },
+  {
+    "english": "Ida",
+    "chinese": "艾达",
+    "termId": 2035
+  },
+  {
+    "english": "Io",
+    "chinese": "犊神星",
+    "termId": 2108
+  },
+  {
+    "english": "Iphigenia",
+    "chinese": "祭神星",
+    "termId": 2110
+  },
+  {
+    "english": "Irene",
+    "chinese": "司宁星",
+    "termId": 2111
+  },
+  {
+    "english": "Iris",
+    "chinese": "虹神星",
+    "termId": 2113
+  },
+  {
+    "english": "Isis",
+    "chinese": "育神星",
+    "termId": 2116
+  },
+  {
+    "english": "Jhongda",
+    "chinese": "中大",
+    "termId": 2161
+  },
+  {
+    "english": "Jia-Xiang Zhang",
+    "chinese": "张家祥",
+    "termId": 2162
+  },
+  {
+    "english": "Jia-xiang",
+    "chinese": "张家祥",
+    "termId": 2163
+  },
+  {
+    "english": "Jiangxi",
+    "chinese": "江西",
+    "termId": 2164
+  },
+  {
+    "english": "Jilin",
+    "chinese": "吉林",
+    "termId": 2165
+  },
+  {
+    "english": "Jinxiuzhonghua",
+    "chinese": "锦绣中华",
+    "termId": 2167
+  },
+  {
+    "english": "Jinyong",
+    "chinese": "金庸",
+    "termId": 2168
+  },
+  {
+    "english": "Johanna",
+    "chinese": "约翰娜",
+    "termId": 2170
+  },
+  {
+    "english": "Juewa",
+    "chinese": "瑞华星",
+    "termId": 2199
+  },
+  {
+    "english": "Julia",
+    "chinese": "信女星",
+    "termId": 2200
+  },
+  {
+    "english": "Juno",
+    "chinese": "婚神星",
+    "termId": 2216
+  },
+  {
+    "english": "Kaifeng",
+    "chinese": "开封",
+    "termId": 2252
+  },
+  {
+    "english": "Kakinchan",
+    "chinese": "陈嘉键",
+    "termId": 2253
+  },
+  {
+    "english": "Kalypso",
+    "chinese": "岛神星",
+    "termId": 2259
+  },
+  {
+    "english": "Kaohsiung",
+    "chinese": "高雄",
+    "termId": 2263
+  },
+  {
+    "english": "Kaokuen",
+    "chinese": "高锟",
+    "termId": 2264
+  },
+  {
+    "english": "Kassandra",
+    "chinese": "见神星",
+    "termId": 2274
+  },
+  {
+    "english": "Kepler",
+    "chinese": "开普勒",
+    "termId": 2294
+  },
+  {
+    "english": "Kiang",
+    "chinese": "江涛",
+    "termId": 2320
+  },
+  {
+    "english": "Kiangsu",
+    "chinese": "江苏",
+    "termId": 2321
+  },
+  {
+    "english": "Klio",
+    "chinese": "史神星",
+    "termId": 2343
+  },
+  {
+    "english": "Klotho",
+    "chinese": "纺神星",
+    "termId": 2344
+  },
+  {
+    "english": "Klymene",
+    "chinese": "伴女星",
+    "termId": 2345
+  },
+  {
+    "english": "Klytia",
+    "chinese": "芥神星",
+    "termId": 2346
+  },
+  {
+    "english": "Kunlun",
+    "chinese": "昆仑",
+    "termId": 2386
+  },
+  {
+    "english": "Kunming",
+    "chinese": "昆明",
+    "termId": 2387
+  },
+  {
+    "english": "Kuotzuhao",
+    "chinese": "郭子豪",
+    "termId": 2388
+  },
+  {
+    "english": "Laetitia",
+    "chinese": "喜神星",
+    "termId": 2419
+  },
+  {
+    "english": "Laitsaita",
+    "chinese": "赖才达",
+    "termId": 2430
+  },
+  {
+    "english": "Lamchiuying",
+    "chinese": "林超英",
+    "termId": 2438
+  },
+  {
+    "english": "Laotse",
+    "chinese": "老子",
+    "termId": 2458
+  },
+  {
+    "english": "Lautakkin",
+    "chinese": "刘德健",
+    "termId": 2488
+  },
+  {
+    "english": "Lautakshing",
+    "chinese": "刘德诚",
+    "termId": 2489
+  },
+  {
+    "english": "Leda",
+    "chinese": "卵神星",
+    "termId": 2495
+  },
+  {
+    "english": "Leechaohsi",
+    "chinese": "李诏熙",
+    "termId": 2499
+  },
+  {
+    "english": "Leesuikwan",
+    "chinese": "李瑞均",
+    "termId": 2500
+  },
+  {
+    "english": "Leetsungdao",
+    "chinese": "李政道",
+    "termId": 2501
+  },
+  {
+    "english": "Leto",
+    "chinese": "明神星",
+    "termId": 2521
+  },
+  {
+    "english": "Leukothea",
+    "chinese": "沉神星",
+    "termId": 2522
+  },
+  {
+    "english": "Lhasa",
+    "chinese": "拉萨",
+    "termId": 2527
+  },
+  {
+    "english": "Liaoning",
+    "chinese": "辽宁",
+    "termId": 2531
+  },
+  {
+    "english": "Liaoyenting",
+    "chinese": "廖彦婷",
+    "termId": 2532
+  },
+  {
+    "english": "Libai",
+    "chinese": "李白",
+    "termId": 2536
+  },
+  {
+    "english": "Lidaksum",
+    "chinese": "李达三",
+    "termId": 2541
+  },
+  {
+    "english": "Lijiang",
+    "chinese": "丽江",
+    "termId": 2546
+  },
+  {
+    "english": "Liloketai",
+    "chinese": "李陆大",
+    "termId": 2548
+  },
+  {
+    "english": "Limporyen",
+    "chinese": "林百欣",
+    "termId": 2549
+  },
+  {
+    "english": "Linchen",
+    "chinese": "林晨",
+    "termId": 2550
+  },
+  {
+    "english": "Linchinghsia",
+    "chinese": "林青霞",
+    "termId": 2551
+  },
+  {
+    "english": "Lingchen",
+    "chinese": "凌晨",
+    "termId": 2558
+  },
+  {
+    "english": "Lintingnien",
+    "chinese": "林庭年",
+    "termId": 2559
+  },
+  {
+    "english": "Linzexu",
+    "chinese": "林则徐",
+    "termId": 2560
+  },
+  {
+    "english": "Lisiguang",
+    "chinese": "李四光",
+    "termId": 2564
+  },
+  {
+    "english": "Liu",
+    "chinese": "廖庆齐",
+    "termId": 2571
+  },
+  {
+    "english": "Liudongyan",
+    "chinese": "刘栋艳",
+    "termId": 2572
+  },
+  {
+    "english": "Liutingchun",
+    "chinese": "刘亭均",
+    "termId": 2573
+  },
+  {
+    "english": "Liuzongli",
+    "chinese": "刘宗礼",
+    "termId": 2574
+  },
+  {
+    "english": "Lixiaohua",
+    "chinese": "李晓华",
+    "termId": 2575
+  },
+  {
+    "english": "Liyuan",
+    "chinese": "李元",
+    "termId": 2576
+  },
+  {
+    "english": "Liyulin",
+    "chinese": "李育霖",
+    "termId": 2577
+  },
+  {
+    "english": "Lomia",
+    "chinese": "罗女星",
+    "termId": 2587
+  },
+  {
+    "english": "Lucy",
+    "chinese": "露西",
+    "termId": 2626
+  },
+  {
+    "english": "Luguhu",
+    "chinese": "泸沽湖",
+    "termId": 2627
+  },
+  {
+    "english": "Luichewoo",
+    "chinese": "吕志和",
+    "termId": 2628
+  },
+  {
+    "english": "Lujiaxi",
+    "chinese": "卢嘉锡",
+    "termId": 2629
+  },
+  {
+    "english": "Lulin",
+    "chinese": "鹿林",
+    "termId": 2630
+  },
+  {
+    "english": "Luoxiahong",
+    "chinese": "落下闳",
+    "termId": 2643
+  },
+  {
+    "english": "Lutetia",
+    "chinese": "巴黎; 鲁泰西亚",
+    "termId": 2647
+  },
+  {
+    "english": "Luyajia",
+    "chinese": "吕亚佳",
+    "termId": 2648
+  },
+  {
+    "english": "Luyi",
+    "chinese": "鹿邑",
+    "termId": 2649
+  },
+  {
+    "english": "Lydia",
+    "chinese": "吕底亚",
+    "termId": 2650
+  },
+  {
+    "english": "Macao",
+    "chinese": "澳门",
+    "termId": 2689
+  },
+  {
+    "english": "Magnanimity",
+    "chinese": "宽容",
+    "termId": 2703
+  },
+  {
+    "english": "Maja",
+    "chinese": "光神星",
+    "termId": 2710
+  },
+  {
+    "english": "Makemake",
+    "chinese": "鸟神星",
+    "termId": 2711
+  },
+  {
+    "english": "Maoyisheng",
+    "chinese": "茅以升",
+    "termId": 2718
+  },
+  {
+    "english": "Mapihsia",
+    "chinese": "马碧霞",
+    "termId": 2719
+  },
+  {
+    "english": "Marilyn",
+    "chinese": "玛莉琳",
+    "termId": 2747
+  },
+  {
+    "english": "Massalia",
+    "chinese": "马赛",
+    "termId": 2780
+  },
+  {
+    "english": "Matterania",
+    "chinese": "马特尔",
+    "termId": 2783
+  },
+  {
+    "english": "Meizhou",
+    "chinese": "梅州",
+    "termId": 2822
+  },
+  {
+    "english": "Melete",
+    "chinese": "中神星",
+    "termId": 2825
+  },
+  {
+    "english": "Melpomene",
+    "chinese": "司曲星",
+    "termId": 2826
+  },
+  {
+    "english": "Menghuan",
+    "chinese": "孟奂",
+    "termId": 2829
+  },
+  {
+    "english": "Metis",
+    "chinese": "颖神星",
+    "termId": 2855
+  },
+  {
+    "english": "Minerva",
+    "chinese": "慧神星",
+    "termId": 2888
+  },
+  {
+    "english": "Mingantu",
+    "chinese": "明安图",
+    "termId": 2889
+  },
+  {
+    "english": "Miriam",
+    "chinese": "圣女星",
+    "termId": 2906
+  },
+  {
+    "english": "Mnemosyne",
+    "chinese": "忆神星",
+    "termId": 2913
+  },
+  {
+    "english": "Mongmanwai",
+    "chinese": "蒙民伟",
+    "termId": 2925
+  },
+  {
+    "english": "Nairc",
+    "chinese": "耐尔思",
+    "termId": 3002
+  },
+  {
+    "english": "Nanjingdaxue",
+    "chinese": "南京大学",
+    "termId": 3006
+  },
+  {
+    "english": "Nanking",
+    "chinese": "南京",
+    "termId": 3007
+  },
+  {
+    "english": "Nantong",
+    "chinese": "南通",
+    "termId": 3008
+  },
+  {
+    "english": "Nantou",
+    "chinese": "南投",
+    "termId": 3009
+  },
+  {
+    "english": "Nanyang",
+    "chinese": "南阳",
+    "termId": 3010
+  },
+  {
+    "english": "Nata",
+    "chinese": "娜塔",
+    "termId": 3016
+  },
+  {
+    "english": "Needham",
+    "chinese": "李约瑟",
+    "termId": 3041
+  },
+  {
+    "english": "Nei Monggol",
+    "chinese": "内蒙古",
+    "termId": 3043
+  },
+  {
+    "english": "Nemausa",
+    "chinese": "禽神星",
+    "termId": 3044
+  },
+  {
+    "english": "Nengshun",
+    "chinese": "能顺",
+    "termId": 3045
+  },
+  {
+    "english": "Nestor",
+    "chinese": "内斯托",
+    "termId": 3053
+  },
+  {
+    "english": "Ngwaikin",
+    "chinese": "吴伟坚",
+    "termId": 3075
+  },
+  {
+    "english": "Niehaisheng",
+    "chinese": "聂海胜",
+    "termId": 3078
+  },
+  {
+    "english": "Ningbo",
+    "chinese": "宁波",
+    "termId": 3081
+  },
+  {
+    "english": "Ningxia",
+    "chinese": "宁夏",
+    "termId": 3082
+  },
+  {
+    "english": "Niobe",
+    "chinese": "司石星",
+    "termId": 3083
+  },
+  {
+    "english": "Nuwa",
+    "chinese": "女娲星",
+    "termId": 3106
+  },
+  {
+    "english": "Nysa",
+    "chinese": "侍神星",
+    "termId": 3112
+  },
+  {
+    "english": "Odysseus",
+    "chinese": "奥德赛",
+    "termId": 3149
+  },
+  {
+    "english": "Olbersia",
+    "chinese": "奥伯斯",
+    "termId": 3160
+  },
+  {
+    "english": "Oljato",
+    "chinese": "奥加托",
+    "termId": 3162
+  },
+  {
+    "english": "Ophelia",
+    "chinese": "奥菲丽亚",
+    "termId": 3180
+  },
+  {
+    "english": "Orcus",
+    "chinese": "亡神星",
+    "termId": 3194
+  },
+  {
+    "english": "Oujianquan",
+    "chinese": "区鉴泉",
+    "termId": 3221
+  },
+  {
+    "english": "Pales",
+    "chinese": "牧神星",
+    "termId": 3240
+  },
+  {
+    "english": "Pallas",
+    "chinese": "智神星",
+    "termId": 3241
+  },
+  {
+    "english": "Pandora",
+    "chinese": "祸神星",
+    "termId": 3255
+  },
+  {
+    "english": "Panopaea",
+    "chinese": "蟹神星",
+    "termId": 3256
+  },
+  {
+    "english": "Parthenope",
+    "chinese": "海妖星",
+    "termId": 3265
+  },
+  {
+    "english": "Patientia",
+    "chinese": "忍神星",
+    "termId": 3275
+  },
+  {
+    "english": "Patroclus",
+    "chinese": "帕特洛克鲁斯",
+    "termId": 3276
+  },
+  {
+    "english": "Peilisheng",
+    "chinese": "裴丽生",
+    "termId": 3285
+  },
+  {
+    "english": "Peking",
+    "chinese": "北京",
+    "termId": 3286
+  },
+  {
+    "english": "Penghuanwu",
+    "chinese": "彭桓武",
+    "termId": 3288
+  },
+  {
+    "english": "Peterpau",
+    "chinese": "鲍德熹",
+    "termId": 3305
+  },
+  {
+    "english": "Phaethon",
+    "chinese": "法厄松",
+    "termId": 3312
+  },
+  {
+    "english": "Phocaea",
+    "chinese": "福后星",
+    "termId": 3318
+  },
+  {
+    "english": "Pholus",
+    "chinese": "福鲁斯",
+    "termId": 3323
+  },
+  {
+    "english": "Piazzia",
+    "chinese": "皮亚齐",
+    "termId": 3324
+  },
+  {
+    "english": "Polana",
+    "chinese": "波兰",
+    "termId": 3385
+  },
+  {
+    "english": "Poleungkuk",
+    "chinese": "保良局",
+    "termId": 3391
+  },
+  {
+    "english": "Polyhymnia",
+    "chinese": "司瑟星",
+    "termId": 3394
+  },
+  {
+    "english": "Pomona",
+    "chinese": "果神星",
+    "termId": 3395
+  },
+  {
+    "english": "Potato",
+    "chinese": "马铃薯",
+    "termId": 3400
+  },
+  {
+    "english": "Priamus",
+    "chinese": "普丽阿姆斯",
+    "termId": 3414
+  },
+  {
+    "english": "Proserpina",
+    "chinese": "冥后星",
+    "termId": 3424
+  },
+  {
+    "english": "Psyche",
+    "chinese": "灵神星",
+    "termId": 3430
+  },
+  {
+    "english": "Puiching",
+    "chinese": "培正",
+    "termId": 3438
+  },
+  {
+    "english": "Purple Mountain",
+    "chinese": "紫金山",
+    "termId": 3445
+  },
+  {
+    "english": "Qian",
+    "chinese": "钱钟书",
+    "termId": 3453
+  },
+  {
+    "english": "Qiansanqiang",
+    "chinese": "钱三强",
+    "termId": 3454
+  },
+  {
+    "english": "Qianxuesen",
+    "chinese": "钱学森",
+    "termId": 3455
+  },
+  {
+    "english": "Qinghai",
+    "chinese": "青海",
+    "termId": 3456
+  },
+  {
+    "english": "Quanzhou",
+    "chinese": "泉州",
+    "termId": 3458
+  },
+  {
+    "english": "Quaoar",
+    "chinese": "创神星; 夸奥尔",
+    "termId": 3459
+  },
+  {
+    "english": "Quqinyue",
+    "chinese": "曲钦岳",
+    "termId": 3461
+  },
+  {
+    "english": "Ruianzhongxue",
+    "chinese": "瑞安中学",
+    "termId": 3615
+  },
+  {
+    "english": "Runrun Shaw",
+    "chinese": "邵逸夫",
+    "termId": 3617
+  },
+  {
+    "english": "Russia",
+    "chinese": "俄罗斯",
+    "termId": 3627
+  },
+  {
+    "english": "Sanshui",
+    "chinese": "三水",
+    "termId": 3688
+  },
+  {
+    "english": "Sappho",
+    "chinese": "赋女星",
+    "termId": 3690
+  },
+  {
+    "english": "Sekhmet",
+    "chinese": "狮女星",
+    "termId": 3767
+  },
+  {
+    "english": "Selqet",
+    "chinese": "蝎女星",
+    "termId": 3770
+  },
+  {
+    "english": "Semele",
+    "chinese": "化女星",
+    "termId": 3772
+  },
+  {
+    "english": "Shaanxi",
+    "chinese": "陕西",
+    "termId": 3792
+  },
+  {
+    "english": "Shandong",
+    "chinese": "山东",
+    "termId": 3793
+  },
+  {
+    "english": "Shandongdaxue",
+    "chinese": "山东大学",
+    "termId": 3794
+  },
+  {
+    "english": "Shanghai",
+    "chinese": "上海",
+    "termId": 3796
+  },
+  {
+    "english": "Shantou",
+    "chinese": "汕头",
+    "termId": 3797
+  },
+  {
+    "english": "Shao",
+    "chinese": "邵正元",
+    "termId": 3798
+  },
+  {
+    "english": "Shen Guo",
+    "chinese": "沈括",
+    "termId": 3804
+  },
+  {
+    "english": "Shenchunshan",
+    "chinese": "沈君山",
+    "termId": 3805
+  },
+  {
+    "english": "Shenzhen",
+    "chinese": "深圳",
+    "termId": 3806
+  },
+  {
+    "english": "Shenzhou",
+    "chinese": "神舟",
+    "termId": 3807
+  },
+  {
+    "english": "Shihwingching",
+    "chinese": "施永青",
+    "termId": 3810
+  },
+  {
+    "english": "Shizu-Mao",
+    "chinese": "始祖懋",
+    "termId": 3811
+  },
+  {
+    "english": "Sichuan",
+    "chinese": "四川",
+    "termId": 3816
+  },
+  {
+    "english": "Simaqian",
+    "chinese": "司马迁",
+    "termId": 3819
+  },
+  {
+    "english": "Sirona",
+    "chinese": "细女星",
+    "termId": 3830
+  },
+  {
+    "english": "Songyuan",
+    "chinese": "松原",
+    "termId": 3867
+  },
+  {
+    "english": "Sudingqiang",
+    "chinese": "苏定强",
+    "termId": 3947
+  },
+  {
+    "english": "Sudongpo",
+    "chinese": "苏东坡",
+    "termId": 3948
+  },
+  {
+    "english": "Suiqizhong",
+    "chinese": "广州七中",
+    "termId": 3949
+  },
+  {
+    "english": "Suzhou",
+    "chinese": "苏州",
+    "termId": 3966
+  },
+  {
+    "english": "Suzhousanzhong",
+    "chinese": "苏州三中",
+    "termId": 3967
+  },
+  {
+    "english": "Sylvia",
+    "chinese": "林神星",
+    "termId": 3976
+  },
+  {
+    "english": "Taiwan",
+    "chinese": "台湾",
+    "termId": 3995
+  },
+  {
+    "english": "Taiyuan",
+    "chinese": "太原",
+    "termId": 3996
+  },
+  {
+    "english": "Tamyeunleung",
+    "chinese": "谭远良",
+    "termId": 4000
+  },
+  {
+    "english": "Tangshan",
+    "chinese": "唐山",
+    "termId": 4001
+  },
+  {
+    "english": "Tangtisheng",
+    "chinese": "唐涤生",
+    "termId": 4002
+  },
+  {
+    "english": "Tanjiazhen",
+    "chinese": "谈家桢",
+    "termId": 4005
+  },
+  {
+    "english": "Tashikuergan",
+    "chinese": "塔什库尔干",
+    "termId": 4010
+  },
+  {
+    "english": "Teresateng",
+    "chinese": "邓丽君",
+    "termId": 4029
+  },
+  {
+    "english": "Terpsichore",
+    "chinese": "司舞星",
+    "termId": 4030
+  },
+  {
+    "english": "Thalia",
+    "chinese": "司剧星",
+    "termId": 4037
+  },
+  {
+    "english": "Themis",
+    "chinese": "司理星",
+    "termId": 4042
+  },
+  {
+    "english": "Thetis",
+    "chinese": "海女星",
+    "termId": 4047
+  },
+  {
+    "english": "Thisbe",
+    "chinese": "尽女星",
+    "termId": 4050
+  },
+  {
+    "english": "Thule",
+    "chinese": "图勒",
+    "termId": 4061
+  },
+  {
+    "english": "Thyra",
+    "chinese": "赛娜",
+    "termId": 4065
+  },
+  {
+    "english": "Tianjin",
+    "chinese": "天津",
+    "termId": 4067
+  },
+  {
+    "english": "Tianyahaijiao",
+    "chinese": "天涯海角",
+    "termId": 4068
+  },
+  {
+    "english": "Tienchanglin",
+    "chinese": "田长霖",
+    "termId": 4069
+  },
+  {
+    "english": "Tinkaping",
+    "chinese": "田家炳",
+    "termId": 4070
+  },
+  {
+    "english": "Tongling",
+    "chinese": "铜陵",
+    "termId": 4081
+  },
+  {
+    "english": "Toutatis",
+    "chinese": "托塔蒂斯",
+    "termId": 4085
+  },
+  {
+    "english": "Troilus",
+    "chinese": "特洛伊鲁斯",
+    "termId": 4099
+  },
+  {
+    "english": "Tsai",
+    "chinese": "蔡章献",
+    "termId": 4106
+  },
+  {
+    "english": "Tsanghinchi",
+    "chinese": "曾宪梓",
+    "termId": 4107
+  },
+  {
+    "english": "Tsuihark",
+    "chinese": "徐克",
+    "termId": 4111
+  },
+  {
+    "english": "Undina",
+    "chinese": "波神星",
+    "termId": 4163
+  },
+  {
+    "english": "Urania",
+    "chinese": "司天星",
+    "termId": 4169
+  },
+  {
+    "english": "Urumqi",
+    "chinese": "乌鲁木齐",
+    "termId": 4182
+  },
+  {
+    "english": "Varuna",
+    "chinese": "伐楼那",
+    "termId": 4201
+  },
+  {
+    "english": "Vesta",
+    "chinese": "灶神星",
+    "termId": 4222
+  },
+  {
+    "english": "Vibilia",
+    "chinese": "旅神星",
+    "termId": 4223
+  },
+  {
+    "english": "Victorchang",
+    "chinese": "张任谦",
+    "termId": 4224
+  },
+  {
+    "english": "Victoria",
+    "chinese": "凯神星",
+    "termId": 4225
+  },
+  {
+    "english": "Vienna",
+    "chinese": "维也纳",
+    "termId": 4226
+  },
+  {
+    "english": "Virginia",
+    "chinese": "贞女星",
+    "termId": 4231
+  },
+  {
+    "english": "Wangchaohao",
+    "chinese": "王超昊",
+    "termId": 4272
+  },
+  {
+    "english": "Wangdaheng",
+    "chinese": "王大珩",
+    "termId": 4273
+  },
+  {
+    "english": "Wangganchang",
+    "chinese": "王淦昌",
+    "termId": 4274
+  },
+  {
+    "english": "Wangshouguan",
+    "chinese": "王绶琯",
+    "termId": 4275
+  },
+  {
+    "english": "Wangxuan",
+    "chinese": "王选",
+    "termId": 4276
+  },
+  {
+    "english": "Weihai",
+    "chinese": "威海",
+    "termId": 4281
+  },
+  {
+    "english": "Wenchuan",
+    "chinese": "汶川",
+    "termId": 4287
+  },
+  {
+    "english": "Wenlingshuguang",
+    "chinese": "温岭曙光",
+    "termId": 4288
+  },
+  {
+    "english": "Wensayling",
+    "chinese": "温世仁",
+    "termId": 4289
+  },
+  {
+    "english": "Wienphilo",
+    "chinese": "维也纳爱乐",
+    "termId": 4320
+  },
+  {
+    "english": "Wongkwancheng",
+    "chinese": "王宽诚",
+    "termId": 4343
+  },
+  {
+    "english": "Wu",
+    "chinese": "吴",
+    "termId": 4351
+  },
+  {
+    "english": "Wu Chien-Shiung",
+    "chinese": "吴健雄",
+    "termId": 4352
+  },
+  {
+    "english": "Wuhan",
+    "chinese": "武汉",
+    "termId": 4353
+  },
+  {
+    "english": "Wuheng",
+    "chinese": "武衡",
+    "termId": 4354
+  },
+  {
+    "english": "Wuminchun",
+    "chinese": "吴敏骏",
+    "termId": 4355
+  },
+  {
+    "english": "Wuwenjun",
+    "chinese": "吴文俊",
+    "termId": 4356
+  },
+  {
+    "english": "Wuyeesun",
+    "chinese": "伍宜孙",
+    "termId": 4357
+  },
+  {
+    "english": "Xi'an",
+    "chinese": "西安",
+    "termId": 4422
+  },
+  {
+    "english": "Xiajunchao",
+    "chinese": "夏俊超",
+    "termId": 4423
+  },
+  {
+    "english": "Xianglupeak",
+    "chinese": "香炉峰",
+    "termId": 4424
+  },
+  {
+    "english": "Xingmingzhou",
+    "chinese": "周兴明",
+    "termId": 4425
+  },
+  {
+    "english": "Xinjiang",
+    "chinese": "新疆",
+    "termId": 4426
+  },
+  {
+    "english": "Xiuyanyu",
+    "chinese": "岫岩玉",
+    "termId": 4427
+  },
+  {
+    "english": "Xiwanggongcheng",
+    "chinese": "希望工程",
+    "termId": 4428
+  },
+  {
+    "english": "Xizang",
+    "chinese": "西藏",
+    "termId": 4429
+  },
+  {
+    "english": "Xizezong",
+    "chinese": "席泽宗",
+    "termId": 4430
+  },
+  {
+    "english": "Xuyi",
+    "chinese": "盱眙",
+    "termId": 4431
+  },
+  {
+    "english": "Xuzhihong",
+    "chinese": "许智宏",
+    "termId": 4432
+  },
+  {
+    "english": "Yan'an",
+    "chinese": "延安",
+    "termId": 4437
+  },
+  {
+    "english": "Yangchenning",
+    "chinese": "杨振宁",
+    "termId": 4439
+  },
+  {
+    "english": "Yangjiachi",
+    "chinese": "杨嘉墀",
+    "termId": 4440
+  },
+  {
+    "english": "Yangliwei",
+    "chinese": "杨利伟",
+    "termId": 4441
+  },
+  {
+    "english": "Yangzhou",
+    "chinese": "扬州",
+    "termId": 4442
+  },
+  {
+    "english": "Yanhua",
+    "chinese": "华演",
+    "termId": 4443
+  },
+  {
+    "english": "Yenuanchen",
+    "chinese": "严婉祯",
+    "termId": 4446
+  },
+  {
+    "english": "Yepeiyu",
+    "chinese": "叶佩玉",
+    "termId": 4447
+  },
+  {
+    "english": "Yeshuhua",
+    "chinese": "叶叔华",
+    "termId": 4451
+  },
+  {
+    "english": "Yeungchuchiu",
+    "chinese": "杨注潮",
+    "termId": 4452
+  },
+  {
+    "english": "Yi Xing",
+    "chinese": "一行",
+    "termId": 4453
+  },
+  {
+    "english": "Yinhai",
+    "chinese": "银海",
+    "termId": 4455
+  },
+  {
+    "english": "Yiwu",
+    "chinese": "伊吾",
+    "termId": 4456
+  },
+  {
+    "english": "Yuanlongping",
+    "chinese": "袁隆平",
+    "termId": 4459
+  },
+  {
+    "english": "Yuchunshun",
+    "chinese": "余纯顺",
+    "termId": 4460
+  },
+  {
+    "english": "Yulong",
+    "chinese": "玉龙",
+    "termId": 4463
+  },
+  {
+    "english": "Yunnan",
+    "chinese": "云南",
+    "termId": 4464
+  },
+  {
+    "english": "Yushan",
+    "chinese": "玉山",
+    "termId": 4465
+  },
+  {
+    "english": "Zengguoshou",
+    "chinese": "曾国寿",
+    "termId": 4485
+  },
+  {
+    "english": "Zhang Heng",
+    "chinese": "张衡",
+    "termId": 4488
+  },
+  {
+    "english": "Zhangdaning",
+    "chinese": "张大宁",
+    "termId": 4490
+  },
+  {
+    "english": "Zhangguoxi",
+    "chinese": "张果喜",
+    "termId": 4491
+  },
+  {
+    "english": "Zhangjiajie",
+    "chinese": "张家界",
+    "termId": 4492
+  },
+  {
+    "english": "Zhangyi",
+    "chinese": "张翼",
+    "termId": 4493
+  },
+  {
+    "english": "Zhaojiuzhang",
+    "chinese": "赵九章",
+    "termId": 4494
+  },
+  {
+    "english": "Zhejiang",
+    "chinese": "浙江",
+    "termId": 4495
+  },
+  {
+    "english": "Zhongguo",
+    "chinese": "中国",
+    "termId": 4496
+  },
+  {
+    "english": "Zhongkeda",
+    "chinese": "中科大",
+    "termId": 4497
+  },
+  {
+    "english": "Zhongkeyuan",
+    "chinese": "中科院",
+    "termId": 4498
+  },
+  {
+    "english": "Zhongyuechen",
+    "chinese": "钟越尘",
+    "termId": 4499
+  },
+  {
+    "english": "Zhouguangzhao",
+    "chinese": "周光召",
+    "termId": 4500
+  },
+  {
+    "english": "Zhoushan",
+    "chinese": "舟山",
+    "termId": 4501
+  },
+  {
+    "english": "Zhuguangya",
+    "chinese": "朱光亚",
+    "termId": 4502
+  },
+  {
+    "english": "Zhuhai",
+    "chinese": "珠海",
+    "termId": 4503
+  },
+  {
+    "english": "Zhuruochen",
+    "chinese": "朱若辰",
+    "termId": 4504
+  },
+  {
+    "english": "Zhuyuanchen",
+    "chinese": "朱元晨",
+    "termId": 4505
+  },
+  {
+    "english": "Zirankexuejijin",
+    "chinese": "自然科学基金",
+    "termId": 4508
+  },
+  {
+    "english": "Zu Chong-zhi",
+    "chinese": "祖冲之",
+    "termId": 4510
+  },
+  {
+    "english": "Liutungsheng",
+    "chinese": "刘东生",
+    "termId": 19931
+  },
+  {
+    "english": "Jinyilian",
+    "chinese": "金怡濂",
+    "termId": 19932
+  },
+  {
+    "english": "Wangyongzhi",
+    "chinese": "王永志",
+    "termId": 19933
+  },
+  {
+    "english": "Yeduzheng",
+    "chinese": "叶笃正",
+    "termId": 19934
+  },
+  {
+    "english": "Hagongda",
+    "chinese": "哈工大",
+    "termId": 19935
+  },
+  {
+    "english": "Aokeda",
+    "chinese": "澳科大",
+    "termId": 19936
+  },
+  {
+    "english": "Paris",
+    "chinese": "帕里斯",
+    "termId": 19991
+  },
+  {
+    "english": "Chaos",
+    "chinese": "卡俄斯",
+    "termId": 19992
+  },
+  {
+    "english": "Ixion",
+    "chinese": "伊克西翁",
+    "termId": 19999
+  },
+  {
+    "english": "Hephaistos",
+    "chinese": "冶神星",
+    "termId": 21055
+  },
+  {
+    "english": "zhuangqining",
+    "chinese": "庄启宁",
+    "termId": 23772
+  },
+  {
+    "english": "Oceana",
+    "chinese": "奥希阿纳",
+    "termId": 23832
+  },
+  {
+    "english": "Dioretsa",
+    "chinese": "逆名星",
+    "termId": 23833
+  },
+  {
+    "english": "'Oumuamua",
+    "chinese": "奥陌陌",
+    "termId": 23834
+  },
+  {
+    "english": "Interamnia",
+    "chinese": "因太拉尼亚",
+    "termId": 23875
+  },
+  {
+    "english": "Beihang",
+    "chinese": "北航",
+    "termId": 23935
+  },
+  {
+    "english": "Zhongda",
+    "chinese": "中大",
+    "termId": 23936
+  },
+  {
+    "english": "Zhejiangdaxue",
+    "chinese": "浙江大学",
+    "termId": 23937
+  },
+  {
+    "english": "Yangmei",
+    "chinese": "央美",
+    "termId": 23938
+  },
+  {
+    "english": "Tsinghua",
+    "chinese": "清华",
+    "termId": 23939
+  },
+  {
+    "english": "Tianjindaxue",
+    "chinese": "天津大学",
+    "termId": 23940
+  },
+  {
+    "english": "Ryugu",
+    "chinese": "龙宫",
+    "termId": 23941
+  },
+  {
+    "english": "Nanrendong",
+    "chinese": "南仁东",
+    "termId": 23942
+  },
+  {
+    "english": "Hujingyao",
+    "chinese": "胡景耀",
+    "termId": 23943
+  },
+  {
+    "english": "Lutan",
+    "chinese": "陆埮",
+    "termId": 23944
+  },
+  {
+    "english": "Yaushingtung",
+    "chinese": "丘成桐",
+    "termId": 23945
+  },
+  {
+    "english": "Sunweihsin",
+    "chinese": "孙维新",
+    "termId": 23946
+  },
+  {
+    "english": "Taofanlin",
+    "chinese": "陶蕃麟",
+    "termId": 23947
+  },
+  {
+    "english": "Gonggong",
+    "chinese": "共工",
+    "termId": 24082
+  },
+  {
+    "english": "Xiangliu",
+    "chinese": "共卫",
+    "termId": 24083
+  },
+  {
+    "english": "Yaobeina",
+    "chinese": "姚贝娜",
+    "termId": 24084
+  },
+  {
+    "english": "Luchijen",
+    "chinese": "吕其润",
+    "termId": 24085
+  },
+  {
+    "english": "Wutayou",
+    "chinese": "吴大猷",
+    "termId": 24086
+  },
+  {
+    "english": "Yuanfengfang",
+    "chinese": "袁凤芳",
+    "termId": 24087
+  },
+  {
+    "english": "Fuhsiehhai",
+    "chinese": "傅学海",
+    "termId": 24088
+  },
+  {
+    "english": "Zengweizhou",
+    "chinese": "曾维舟",
+    "termId": 24089
+  },
+  {
+    "english": "Zhouyouyuan",
+    "chinese": "周又元",
+    "termId": 24090
+  },
+  {
+    "english": "Linyuanpei",
+    "chinese": "林元培",
+    "termId": 24091
+  },
+  {
+    "english": "Fengzikai",
+    "chinese": "丰子恺",
+    "termId": 24092
+  },
+  {
+    "english": "Wurukang",
+    "chinese": "吴汝康",
+    "termId": 24093
+  },
+  {
+    "english": "Panjunhua",
+    "chinese": "潘君骅",
+    "termId": 24094
+  },
+  {
+    "english": "Fanjingshan",
+    "chinese": "梵净山",
+    "termId": 24095
+  },
+  {
+    "english": "Subuchin",
+    "chinese": "苏步青星",
+    "termId": 24096
+  },
+  {
+    "english": "Hourenzhi",
+    "chinese": "侯仁之",
+    "termId": 24097
+  },
+  {
+    "english": "Yepeijian",
+    "chinese": "叶培建",
+    "termId": 24098
+  },
+  {
+    "english": "Yangguanghua",
+    "chinese": "杨光华",
+    "termId": 24100
+  },
+  {
+    "english": "Huangkun",
+    "chinese": "黄昆",
+    "termId": 24101
+  },
+  {
+    "english": "Wumengchao",
+    "chinese": "吴孟超",
+    "termId": 24102
+  },
+  {
+    "english": "Lizhensheng",
+    "chinese": "李振声",
+    "termId": 24103
+  },
+  {
+    "english": "Minenze",
+    "chinese": "闵恩泽",
+    "termId": 24104
+  },
+  {
+    "english": "Chengyuhsuan",
+    "chinese": "郑雨轩",
+    "termId": 26380
+  },
+  {
+    "english": "Didymos",
+    "chinese": "孪大星",
+    "termId": 26078
+  },
+  {
+    "english": "Bennu",
+    "chinese": "贝努",
+    "termId": 26090
+  },
+  {
+    "english": "Tangauchin",
+    "chinese": "唐敖庆",
+    "termId": 26113
+  },
+  {
+    "english": "Sunjiadong",
+    "chinese": "孙家栋",
+    "termId": 26114
+  },
+  {
+    "english": "Shichangxu",
+    "chinese": "师昌绪",
+    "termId": 26115
+  },
+  {
+    "english": "Wuzhengyi",
+    "chinese": "吴征镒",
+    "termId": 26116
+  },
+  {
+    "english": "Wangzhongcheng",
+    "chinese": "王忠诚",
+    "termId": 26117
+  },
+  {
+    "english": "Wangzhenyi",
+    "chinese": "王振义",
+    "termId": 26118
+  },
+  {
+    "english": "Huanglin",
+    "chinese": "黄磷",
+    "termId": 26119
+  },
+  {
+    "english": "Aiguoxiang",
+    "chinese": "艾国祥",
+    "termId": 26120
+  },
+  {
+    "english": "Qiannan",
+    "chinese": "黔南",
+    "termId": 26121
+  },
+  {
+    "english": "Langyatai",
+    "chinese": "琅琊台",
+    "termId": 26122
+  },
+  {
+    "english": "Ouyangziyuan",
+    "chinese": "欧阳自远",
+    "termId": 26123
+  },
+  {
+    "english": "Pingtang",
+    "chinese": "平塘",
+    "termId": 26124
+  },
+  {
+    "english": "Yanjici",
+    "chinese": "严济慈",
+    "termId": 26125
+  },
+  {
+    "english": "Tengzhou",
+    "chinese": "滕州",
+    "termId": 26126
+  },
+  {
+    "english": "Haining",
+    "chinese": "海宁",
+    "termId": 26127
+  },
+  {
+    "english": "Gaolu",
+    "chinese": "高鲁",
+    "termId": 26128
+  },
+  {
+    "english": "Tuyouyou",
+    "chinese": "屠呦呦",
+    "termId": 26129
+  },
+  {
+    "english": "Xiejialin",
+    "chinese": "谢家麟",
+    "termId": 26130
+  },
+  {
+    "english": "Wuliangyong",
+    "chinese": "吴良镛",
+    "termId": 26131
+  },
+  {
+    "english": "Zhengzhemin",
+    "chinese": "郑哲敏",
+    "termId": 26132
+  },
+  {
+    "english": "Zhangcunhao",
+    "chinese": "张存浩",
+    "termId": 26133
+  },
+  {
+    "english": "Zengqingcun",
+    "chinese": "曾庆存",
+    "termId": 26134
+  },
+  {
+    "english": "Zhongnanshan",
+    "chinese": "钟南山",
+    "termId": 26135
+  },
+  {
+    "english": "Yangxuejun",
+    "chinese": "杨学军",
+    "termId": 26136
+  },
+  {
+    "english": "Changmeemann",
+    "chinese": "张弥曼",
+    "termId": 26137
+  },
+  {
+    "english": "Fanjinshi",
+    "chinese": "樊锦诗",
+    "termId": 26138
+  },
+  {
+    "english": "Wangyinglai",
+    "chinese": "王应睐",
+    "termId": 26139
+  },
+  {
+    "english": "Zhujin",
+    "chinese": "朱进",
+    "termId": 26140
+  },
+  {
+    "english": "Sunguoyou",
+    "chinese": "孙国佑",
+    "termId": 26141
+  },
+  {
+    "english": "Ruanjiangao",
+    "chinese": "阮建高",
+    "termId": 26142
+  },
+  {
+    "english": "Xuzhijian",
+    "chinese": "徐智坚",
+    "termId": 26143
+  },
+  {
+    "english": "Zhuzhixin",
+    "chinese": "朱执信",
+    "termId": 26144
+  },
+  {
+    "english": "Kleopatra",
+    "chinese": "艳后星",
+    "termId": 26268
+  },
+  {
+    "english": "Salacia",
+    "chinese": "萨拉客亚",
+    "termId": 26271
+  },
+  {
+    "english": "Summanus",
+    "chinese": "苏曼努斯",
+    "termId": 26272
+  },
+  {
+    "english": "Nut",
+    "chinese": "努特",
+    "termId": 26273
+  },
+  {
+    "english": "Varda",
+    "chinese": "瓦尔达",
+    "termId": 26274
+  },
+  {
+    "english": "Manwe",
+    "chinese": "曼威",
+    "termId": 26276
+  },
+  {
+    "english": "Rhadamanthus",
+    "chinese": "拉达曼提斯",
+    "termId": 26280
+  },
+  {
+    "english": "Morpheus",
+    "chinese": "摩耳甫斯",
+    "termId": 26281
+  },
+  {
+    "english": "Baptistina",
+    "chinese": "巴普提斯蒂娜",
+    "termId": 26282
+  },
+  {
+    "english": "Scheila",
+    "chinese": "沙伊拉",
+    "termId": 26283
+  },
+  {
+    "english": "Albion",
+    "chinese": "阿尔比翁",
+    "termId": 26284
+  },
+  {
+    "english": "Jaotsungi",
+    "chinese": "饶宗颐",
+    "termId": 26359
+  },
+  {
+    "english": "Dingzhong",
+    "chinese": "定中",
+    "termId": 26360
+  },
+  {
+    "english": "Ouyangtianjing",
+    "chinese": "欧阳天晶",
+    "termId": 26361
+  },
+  {
+    "english": "Zhangweiguo",
+    "chinese": "张卫国",
+    "termId": 26362
+  },
+  {
+    "english": "Wangyinglai",
+    "chinese": "王应睐",
+    "termId": 26363
+  },
+  {
+    "english": "Houxianglin",
+    "chinese": "侯祥麟",
+    "termId": 26364
+  },
+  {
+    "english": "Hushicheng",
+    "chinese": "胡诗成",
+    "termId": 26365
+  },
+  {
+    "english": "Xida",
+    "chinese": "西大",
+    "termId": 26366
+  },
+  {
+    "english": "Haozhang",
+    "chinese": "张昊",
+    "termId": 26367
+  },
+  {
+    "english": "Mayongsheng",
+    "chinese": "马永生",
+    "termId": 26368
+  },
+  {
+    "english": "Changmeemann",
+    "chinese": "张弥曼",
+    "termId": 26369
+  },
+  {
+    "english": "Raozihe",
+    "chinese": "饶子和",
+    "termId": 26370
+  },
+  {
+    "english": "Huningsheng",
+    "chinese": "胡宁生",
+    "termId": 26371
+  },
+  {
+    "english": "Liucixin",
+    "chinese": "刘慈欣",
+    "termId": 26372
+  },
+  {
+    "english": "Shanghaishida",
+    "chinese": "上海师大",
+    "termId": 26373
+  },
+  {
+    "english": "Wangdazhong",
+    "chinese": "王大中",
+    "termId": 26374
+  },
+  {
+    "english": "Huazhongkejida",
+    "chinese": "华中科技大",
+    "termId": 26375
+  },
+  {
+    "english": "Nandatianwenners",
+    "chinese": "南大天文学子",
+    "termId": 26376
+  },
+  {
+    "english": "Zhengjia",
+    "chinese": "正佳",
+    "termId": 26377
+  },
+  {
+    "english": "Hohai",
+    "chinese": "河海",
+    "termId": 26378
+  },
+  {
+    "english": "Zintun",
+    "chinese": "日月潭",
+    "termId": 26379
+  },
+  {
+    "english": "Torifune",
+    "chinese": "鸟船",
+    "termId": 26554
+  },
+  {
+    "english": "Hujingyao",
+    "chinese": "胡景耀",
+    "termId": 26599
+  },
+  {
+    "english": "Cuichenzhou",
+    "chinese": "崔辰州",
+    "termId": 26600
+  },
+  {
+    "english": "Cuixiangqun",
+    "chinese": "崔向群",
+    "termId": 26601
+  },
+  {
+    "english": "Fangcheng",
+    "chinese": "方成",
+    "termId": 26602
+  },
+  {
+    "english": "Phillipklu",
+    "chinese": "吕克华",
+    "termId": 26603
+  },
+  {
+    "english": "Chouchihkang",
+    "chinese": "邹志刚",
+    "termId": 26604
+  },
+  {
+    "english": "Leetyphoon",
+    "chinese": "李太枫",
+    "termId": 26605
+  },
+  {
+    "english": "Tsayweanshun",
+    "chinese": "蔡文祥",
+    "termId": 26606
+  },
+  {
+    "english": "Douglin",
+    "chinese": "林潮",
+    "termId": 26607
+  },
+  {
+    "english": "Christophergo",
+    "chinese": "吴华镇",
+    "termId": 26608
+  },
+  {
+    "english": "Haolei",
+    "chinese": "郝蕾",
+    "termId": 26609
+  },
+  {
+    "english": "Litipei",
+    "chinese": "李惕碚",
+    "termId": 26610
+  },
+  {
+    "english": "Jiangshiyang",
+    "chinese": "蒋世仰",
+    "termId": 26611
+  },
+  {
+    "english": "Shixian",
+    "chinese": "史弦",
+    "termId": 26612
+  },
+  {
+    "english": "Xiyunhou",
+    "chinese": "侯锡云",
+    "termId": 26613
+  },
+  {
+    "english": "Zexixing",
+    "chinese": "邢泽熙",
+    "termId": 26614
+  },
+  {
+    "english": "Zouxiaoduan",
+    "chinese": "邹小端",
+    "termId": 26615
+  },
+  {
+    "english": "Huimanto",
+    "chinese": "许文韬",
+    "termId": 26616
+  },
+  {
+    "english": "Zhangyun",
+    "chinese": "张韵",
+    "termId": 26617
+  },
+  {
+    "english": "Hushoucun",
+    "chinese": "胡寿村",
+    "termId": 26618
+  },
+  {
+    "english": "Beiligong",
+    "chinese": "北理工",
+    "termId": 26619
+  },
+  {
+    "english": "Changyuin",
+    "chinese": "张云",
+    "termId": 26620
+  },
+  {
+    "english": "Beiyou",
+    "chinese": "北邮",
+    "termId": 26621
+  },
+  {
+    "english": "Nanshida",
+    "chinese": "南师大",
+    "termId": 26622
+  },
+  {
+    "english": "Guishida",
+    "chinese": "贵师大",
+    "termId": 26623
+  },
+  {
+    "english": "Nanwai",
+    "chinese": "南外",
+    "termId": 26624
+  },
+  {
+    "english": "Xuzhijian",
+    "chinese": "徐智坚",
+    "termId": 26625
+  },
+  {
+    "english": "Ruanjiangao",
+    "chinese": "阮建高",
+    "termId": 26626
+  },
+  {
+    "english": "Sunguoyou",
+    "chinese": "孙国佑",
+    "termId": 26627
+  },
+  {
+    "english": "Gaoxing",
+    "chinese": "高兴",
+    "termId": 26628
+  },
+  {
+    "english": "Yugao",
+    "chinese": "高煜",
+    "termId": 26634
+  },
+  {
+    "english": "Zhangmingchang",
+    "chinese": "张明昌",
+    "termId": 26635
+  },
+  {
+    "english": "Boshuren",
+    "chinese": "薄树人",
+    "termId": 26636
+  },
+  {
+    "english": "Yizhaohua",
+    "chinese": "易照华",
+    "termId": 26637
+  },
+  {
+    "english": "Wugang",
+    "chinese": "吴刚",
+    "termId": 26638
+  },
+  {
+    "english": "Tongji",
+    "chinese": "同济",
+    "termId": 26639
+  }
+]

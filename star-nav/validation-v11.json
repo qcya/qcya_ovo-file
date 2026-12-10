@@ -1,0 +1,50 @@
+{
+  "version": "1.1.0",
+  "status": "candidate-awaiting-live-visual-review",
+  "baselineCommit": "00f7facb4a75b9b4c4debec8e5d8913fb544b804",
+  "catalog": {
+    "bodies": 846,
+    "systems": 25,
+    "surfaceLanding": 699,
+    "orbitalVisits": 147,
+    "namedMoons": 169,
+    "reviewedSolidMoons": 64,
+    "unreviewedMoons": 105
+  },
+  "automated": {
+    "cameraCases": 14,
+    "hostMapCases": 7,
+    "voiceScenarios": 17,
+    "catalogCases": 9,
+    "directionRoutes": 10,
+    "directionSamples": 15738,
+    "minDirectionCosine": 0.9999999967062485,
+    "maxJoinGapKm": 0,
+    "maxDisplaySpeedJump": 0.0005532913296467916,
+    "finalFullRun": "passed",
+    "runnerCases": 37,
+    "runnerFailures": 0,
+    "earthReturnRoutes": 1690,
+    "destinationActuationRoutes": 845,
+    "durationMs": 140442.668556,
+    "atlasValidation": "passed",
+    "shipGeometryReview": "passed"
+  },
+  "geometry": {
+    "closedSurface": true,
+    "asteroidBaseMaxErrorM": 0.0444,
+    "canvasEllipsoidAreaErrorPercent": 0.0357,
+    "saturnRingAxisErrorDegrees": 0
+  },
+  "browser": {
+    "status": "pending-published-page-validation",
+    "temporaryLocalPreview": "not reachable from browser; no visual result claimed"
+  },
+  "limitations": [
+    "Finite sourced catalogue, not all named Milky Way or Orion Arm bodies",
+    "105 named moons remain orbital pending physical review",
+    "Exoplanet surfaces remain unconfirmed; orbital visits only",
+    "Terrain, future phases, base structures and vessel performance are simulated",
+    "Voice requires actual Microsoft Yaoyao availability on the client"
+  ]
+}

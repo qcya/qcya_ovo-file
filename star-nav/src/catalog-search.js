@@ -1,4 +1,5 @@
 import { CAT } from './engine.js';
+import { applyLandingMetadata } from './landing-policy.js';
 
 // NASA documents LOWER()/UPPER(), LIKE, TOP and JSON synchronous TAP queries:
 // https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html
@@ -119,7 +120,7 @@ export async function searchArchive(query, { signal } = {}) {
     // Extreme values unsupported by this demonstration are rejected, not
     // silently clamped and presented as observed measurements.
     if (radiusEarth > 100 || massEarth > 100000 || orbitAU > 100000 || !Number.isFinite(massEarth)) continue;
-    bodies.push({
+    bodies.push(applyLandingMetadata({
       id: existing?.id || `nasa:${name.toLowerCase()}`, name, archiveName: name,
       system: systemId, au: orbitAU, radius: radiusEarth * EARTH_RADIUS_KM,
       mass: massEarth, parent: null, orbit: 0,
@@ -129,7 +130,7 @@ export async function searchArchive(query, { signal } = {}) {
       estimatedType: radiusEarth > 6 && !estimates.includes('radius') ? '按半径推断为气体富集天体，非直接表面观测' : null,
       real: true, imported: true, estimates, surfaceStatus: '表面未测绘；地形为程序化推演',
       sourceUrl, retrievedAt,
-    });
+    }));
   }
   const usedSystems = systems.filter(s => bodies.some(b => b.system === s.id));
   if (rows.length && !bodies.length) throw new Error('找到的条目缺少有效坐标或不在本演示的 300 光年范围内，暂不能规划航线。');
@@ -165,7 +166,7 @@ export async function addArchiveResults(result, store) {
       CAT.systems.find(s => nameKey(s.archiveName) === nameKey(incomingSystem.archiveName) && s.archiveName);
     if (!system) { system = incomingSystem; CAT.systems.push(system); }
     systemMapping.set(candidate.system, system.id);
-    const celestialBody = { ...candidate, system: system.id };
+    const celestialBody = applyLandingMetadata({ ...candidate, system: system.id });
     CAT.bodies.push(celestialBody);available.push(celestialBody);added++;
     const persisted = store?.addCatalog
       ? await store.addCatalog({ id: celestialBody.id, system, body: celestialBody })

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isPointOccluded, isPointInFrontOfCamera } from './celestial-occlusion.js';
+import {surfaceDetailWeight,saturnRingProfile,shapeQuadric} from './surface-base.js';
 
 const V=a=>new THREE.Vector3().fromArray(a);
 const clip=x=>Math.max(0,Math.min(1,x));
@@ -89,17 +90,19 @@ export class SoftwareRenderer {
   const bg=colorRGB(scene.background||new THREE.Color('#040c16')),gradient=ctx.createLinearGradient(0,0,0,height);gradient.addColorStop(0,rgba(bg.map(v=>v*.55)));gradient.addColorStop(.52,rgba(bg));gradient.addColorStop(1,rgba(bg.map(v=>Math.min(255,v*1.07+3))));ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
   const vp=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),cam=camera.position.clone();
   const project=p=>{const clipP=p.clone().applyMatrix4(vp);return{x:(clipP.x*.5+.5)*width,y:(-.5*clipP.y+.5)*height,z:clipP.z}};
-  const spheres=[],meshes=[],lines=[],sprites=[],stars=[];let sun=new THREE.Vector3(.3,.7,1).normalize();
+  const spheres=[],rings=[],meshes=[],lines=[],sprites=[],stars=[];let sun=new THREE.Vector3(.3,.7,1).normalize();
   scene.traverseVisible(obj=>{
    if(obj.isDirectionalLight)sun.copy(obj.position).normalize();
    if(obj.isPoints)stars.push(obj);
    if(obj.isSprite)sprites.push(obj);
    if(obj.isLine2&&obj.userData.points)lines.push(obj);
    if(!obj.isMesh||obj.isLine2)return;
-   if(obj.material?.uniforms?.uEarth){
+   if(obj.userData.celestialRing){
+    const center=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3();obj.matrixWorld.decompose(center,rotation,scale);rings.push({center,radius:scale.x,normal:new THREE.Vector3(0,0,1).applyQuaternion(rotation),light:obj.material.uniforms.uLight.value});
+   }else if(obj.material?.uniforms?.uEarth){
     const center=new THREE.Vector3().setFromMatrixPosition(obj.matrixWorld),scale=new THREE.Vector3(),rotation=new THREE.Quaternion();obj.matrixWorld.decompose(new THREE.Vector3(),rotation,scale);
-    const surface=obj.parent.children.find(x=>x.userData?.surface),ground=surface?.visible?surface:null,cloud=obj.parent.children.find(x=>x.material?.uniforms?.uCover&&x.visible);
-    const u=obj.material.uniforms;spheres.push({id:obj.userData.celestialBodyId,object:obj,center,radius:scale.x,radiusKm:surface?.userData.surface.radius||6371,rotationInv:rotation.invert(),pixels:u.uHasMap.value>.5?this.texturePixels(u.uMap.value):null,seed:u.uSeed.value,type:u.uType.value,earth:u.uEarth.value,light:u.uLight.value.clone().normalize(),a:colorRGB(u.uColorA.value),b:colorRGB(u.uColorB.value),fields:this.surfaceField(u.uSeed.value),cloudCover:cloud?.material.uniforms.uCover.value||0,ground:ground?{...ground.userData.surface,opacity:ground.material.opacity}:null});
+    const surface=obj.userData.surface,cloud=obj.parent?.children.find(x=>x.material?.uniforms?.uCover&&x.visible);
+    const u=obj.material.uniforms;spheres.push({id:obj.userData.celestialBodyId,object:obj,center,radius:scale.x,radiusKm:u.uRadiusKm?.value||surface?.radius||6371,rotationInv:rotation.invert(),pixels:u.uHasMap.value>.5?this.texturePixels(u.uMap.value):null,seed:u.uSeed.value,type:u.uType.value,earth:u.uEarth.value,light:u.uLight.value.clone().normalize(),a:colorRGB(u.uColorA.value),b:colorRGB(u.uColorB.value),fields:this.surfaceField(u.uSeed.value),cloudCover:cloud?.material.uniforms.uCover.value||0,ground:u.uSurfaceEnabled?.value>.5&&surface?surface:null,shape:surface?.axes?.some(a=>a!==1)?surface:null});
    }else if(!obj.material?.isShaderMaterial&&obj.material?.opacity!==0)meshes.push(obj);
   });
   // Read-only diagnostics expose real fallback costs without changing the
@@ -111,6 +114,7 @@ export class SoftwareRenderer {
   }ctx.globalAlpha=1;
   const starsMs=performance.now()-starsStart,planetStart=performance.now();
   this.drawPlanets(spheres,camera,vp,width,height,bg);
+  this.drawRings(rings,spheres,camera,width,height);
   const planetMs=performance.now()-planetStart;
   this.planetCostEMA=this.planetCostEMA==null?planetMs:this.planetCostEMA*.85+planetMs*.15;
   this.planetQualityFrames=(this.planetQualityFrames||0)+1;
@@ -129,8 +133,8 @@ export class SoftwareRenderer {
    }else{
     const edge=project(p.clone().addScaledVector(cameraRight,sprite.userData.physicalRadius||0)),angular=Math.hypot(edge.x-q.x,edge.y-q.y),r=Math.max(2.5,Math.min(width,angular));
     const color=sprite.userData.symbolColor||'#ffe4b4',gr=ctx.createRadialGradient(q.x,q.y,r*.45,q.x,q.y,r*3.8);
-    gr.addColorStop(0,color);gr.addColorStop(.20,'rgba(255,220,167,.30)');gr.addColorStop(1,'rgba(255,205,139,0)');ctx.fillStyle=gr;ctx.fillRect(q.x-r*4,q.y-r*4,r*8,r*8);
-    ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+    gr.addColorStop(0,sprite.userData.surfaceDisk?'rgba(255,220,167,0)':color);gr.addColorStop(.20,'rgba(255,220,167,.30)');gr.addColorStop(1,'rgba(255,205,139,0)');ctx.fillStyle=gr;ctx.fillRect(q.x-r*4,q.y-r*4,r*8,r*8);
+    if(!sprite.userData.surfaceDisk){ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
    }
   }ctx.globalAlpha=1;
 
@@ -200,8 +204,9 @@ export class SoftwareRenderer {
    }
    const pixelRadius=s.radius/Math.max(D,1e-9)*bh/(2*tan),lod=s.pixels?Math.max(0,Math.floor(Math.log2(s.pixels.width/Math.max(1,Math.PI*2*pixelRadius)))):0;
    const tex=s.pixels?(s.pixels.levels?.[Math.min(lod,s.pixels.levels.length-1)]||s.pixels):null;
-   const groundA=s.ground?.type==='earth'?[77,105,60]:s.ground?.type==='ocean'?[21,65,87]:s.a,groundB=s.ground?.type==='earth'?[141,143,90]:s.ground?.type==='ocean'?[43,101,122]:s.b;
-   return{...s,oc,view,bound:oc.lengthSq()-s.radius*s.radius,edgeBand:3*D*s.radius*angularPixel,qx:q.x,qy:q.y,qz:q.z,qw:q.w,tex,minX,maxX,minY,maxY,kmPixelFactor:s.radiusKm/s.radius*2*tan/bh,groundA,groundB,gasBright:s.b.map((q,j)=>q*.55+background[j]*.22+255*.23),gasShadow:s.a.map((q,j)=>q*.45+background[j]*.55),cloudMask:s.cloudCover>.01?this.cloudField(s.fields,s.cloudCover):null,detailU:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*2*s.radiusKm/km))),detailV:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*s.radiusKm/km)))};
+   const groundA=s.ground?.colorA?colorRGB(new THREE.Color(s.ground.colorA)):s.a,groundB=s.ground?.colorB?colorRGB(new THREE.Color(s.ground.colorB)):s.b;
+   const shapeQ=s.shape?shapeQuadric(s.shape.axes,s.shape.right,s.shape.radial,s.shape.tangent):null,oq=shapeQ?new THREE.Vector3(shapeQ[0]*oc.x+shapeQ[1]*oc.y+shapeQ[2]*oc.z,shapeQ[1]*oc.x+shapeQ[3]*oc.y+shapeQ[4]*oc.z,shapeQ[2]*oc.x+shapeQ[4]*oc.y+shapeQ[5]*oc.z):oc;
+   return{...s,oc,view,shapeQ,oq,bound:oc.dot(oq)-s.radius*s.radius,edgeBand:3*D*s.radius*angularPixel*(shapeQ?3:1),qx:q.x,qy:q.y,qz:q.z,qw:q.w,tex,minX,maxX,minY,maxY,kmPixelFactor:s.radiusKm/s.radius*2*tan/bh,groundA,groundB,gasBright:s.b.map((q,j)=>q*.55+background[j]*.22+255*.23),gasShadow:s.a.map((q,j)=>q*.45+background[j]*.55),cloudMask:s.cloudCover>.01?this.cloudField(s.fields,s.cloudCover):null,detailU:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*2*s.radiusKm/km))),detailV:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*s.radiusKm/km)))};
   }).filter(Boolean);
   if(!prepared.length)return;
   const firstY=Math.min(...prepared.map(s=>s.minY)),lastY=Math.max(...prepared.map(s=>s.maxY)),firstX=Math.min(...prepared.map(s=>s.minX)),lastX=Math.max(...prepared.map(s=>s.maxX));
@@ -210,30 +215,24 @@ export class SoftwareRenderer {
    let hit=null,dist=Infinity,hitCoverage=1,edgeMiss=false;
    for(const s of prepared){
     if(x<s.minX||x>s.maxX||y<s.minY||y>s.maxY)continue;
-    const b=s.oc.x*dx+s.oc.y*dy+s.oc.z*dz,discriminant=b*b-s.bound;
+    const Q=s.shapeQ,qdx=Q?Q[0]*dx+Q[1]*dy+Q[2]*dz:dx,qdy=Q?Q[1]*dx+Q[3]*dy+Q[4]*dz:dy,qdz=Q?Q[2]*dx+Q[4]*dy+Q[5]*dz:dz;
+    const a=Q?dx*qdx+dy*qdy+dz*qdz:1,b=s.oq.x*dx+s.oq.y*dy+s.oq.z*dz,discriminant=b*b-a*s.bound;
     if(discriminant<-s.edgeBand)continue;
     let coverage=1;
-    if(discriminant<s.edgeBand)coverage=sphereEdgeCoverage(s.view.x,s.view.y,s.view.z,s.bound,rx/-rz,ry/-rz,stepX,stepY);
+    if(discriminant<s.edgeBand){
+     if(!Q)coverage=sphereEdgeCoverage(s.view.x,s.view.y,s.view.z,s.bound,rx/-rz,ry/-rz,stepX,stepY);
+     else{const k=-1/rz,B=b*k,F=discriminant*k*k,gx=2*(B*(cm[0]*s.oq.x+cm[1]*s.oq.y+cm[2]*s.oq.z)-s.bound*k*(cm[0]*qdx+cm[1]*qdy+cm[2]*qdz))*stepX,gy=2*(B*(cm[4]*s.oq.x+cm[5]*s.oq.y+cm[6]*s.oq.z)-s.bound*k*(cm[4]*qdx+cm[5]*qdy+cm[6]*qdz))*stepY;coverage=clip(.5+F/Math.max(1e-15,Math.hypot(gx,gy)));}
+    }
     if(coverage<=0)continue;
-    const root=Math.sqrt(Math.max(0,discriminant));let t=-b-root;if(t<0)t=-b+root;
+    const root=Math.sqrt(Math.max(0,discriminant));let t=(-b-root)/a;if(t<0)t=(-b+root)/a;
     if(t>0&&t<dist){dist=t;hit=s;hitCoverage=coverage;edgeMiss=discriminant<0;}
    }
    if(!hit)continue;
    const s=hit;let nx=(s.oc.x+dx*dist)/s.radius,ny=(s.oc.y+dy*dist)/s.radius,nz=(s.oc.z+dz*dist)/s.radius;
-   if(edgeMiss){const inv=1/Math.hypot(nx,ny,nz);nx*=inv;ny*=inv;nz*=inv;}
+   if(edgeMiss||s.shapeQ){const inv=1/Math.hypot(nx,ny,nz);nx*=inv;ny*=inv;nz*=inv;}
+   let normalX=nx,normalY=ny,normalZ=nz;
+   if(s.shapeQ){const Q=s.shapeQ;normalX=Q[0]*nx+Q[1]*ny+Q[2]*nz;normalY=Q[1]*nx+Q[3]*ny+Q[4]*nz;normalZ=Q[2]*nx+Q[4]*ny+Q[5]*nz;const k=1/Math.hypot(normalX,normalY,normalZ);normalX*=k;normalY*=k;normalZ*=k;}
    const kmPerPixel=dist*s.kmPixelFactor,fineWeight=1-smooth((kmPerPixel-.002)/.075),mediumWeight=1-smooth((kmPerPixel-.15)/2.8),F=s.fields.terrain,W=s.fields.weather;
-   // At the launch site, fully opaque local terrain replaces the global globe.
-   // Do not evaluate an invisible globe texture, spherical UV or detail stack
-   // behind it. The same cached fields and colours are used at the fading edge.
-   if(s.ground?.opacity>=1&&s.cloudCover<=.01){
-    const ground=s.ground,R=ground.radius,tx=(nx*ground.right.x+ny*ground.right.y+nz*ground.right.z)*R,tz=(nx*ground.tangent.x+ny*ground.tangent.y+nz*ground.tangent.z)*R,limit=ground.extent*.73;
-    if(tx*tx+tz*tz<=limit*limit&&nx*ground.radial.x+ny*ground.radial.y+nz*ground.radial.z>.8){
-     const field=sampleField(F,tx/12,tz/12),small=sampleField(F,tx/.9+.13,tz/.9+.43),grain=fineWeight>.001?sampleField(F,tx/.08+.47,tz/.08+.81):.5,coverage=clip(.36+field*.42),relief=.88+small*.14+(grain-.5)*.055*fineWeight,a=s.groundA,z=s.groundB;
-     let r=(a[0]*(1-coverage)+z[0]*coverage)*relief,g=(a[1]*(1-coverage)+z[1]*coverage)*relief,b=(a[2]*(1-coverage)+z[2]*coverage)*relief;
-     if(ground.type==='gas'){const softness=.22+sampleField(W,tx/9,tz/5)*.63,bright=s.gasBright,shadow=s.gasShadow;r=shadow[0]*(1-softness)+bright[0]*softness;g=shadow[1]*(1-softness)+bright[1]*softness;b=shadow[2]*(1-softness)+bright[2]*softness;}
-     const fog=smooth((dist*R/s.radius-3)/32)*.69,i=(y*bw+x)*4;data[i]=r*(1-fog)+background[0]*fog;data[i+1]=g*(1-fog)+background[1]*fog;data[i+2]=b*(1-fog)+background[2]*fog;data[i+3]=255*hitCoverage;continue;
-    }
-   }
    const ix=s.qw*nx+s.qy*nz-s.qz*ny,iy=s.qw*ny+s.qz*nx-s.qx*nz,iz=s.qw*nz+s.qx*ny-s.qy*nx,iw=-s.qx*nx-s.qy*ny-s.qz*nz;
    const lx=ix*s.qw-iw*s.qx-iy*s.qz+iz*s.qy,ly=iy*s.qw-iw*s.qy-iz*s.qx+ix*s.qz,lz=iz*s.qw-iw*s.qz-ix*s.qy+iy*s.qx;
    const u=(Math.atan2(lz,-lx)/(Math.PI*2)+1)%1,v=Math.acos(Math.max(-1,Math.min(1,ly)))/Math.PI;
@@ -246,19 +245,21 @@ export class SoftwareRenderer {
    }else{let f=sampleField(s.fields.terrain,u*3,v*2);if(s.type===2)f=.5+.32*Math.sin(ly*65+sampleField(s.fields.weather,u*5,v*5)*4);r=s.a[0]*(1-f)+s.b[0]*f;g=s.a[1]*(1-f)+s.b[1]*f;b=s.a[2]*(1-f)+s.b[2]*f;}
    const broad=sampleField(F,u*s.detailU[2],v*s.detailV[2]),medium=mediumWeight>.001?sampleField(F,u*s.detailU[1]+.17,v*s.detailV[1]+.31):.5,fine=fineWeight>.001?sampleField(F,u*s.detailU[0]+.37,v*s.detailV[0]+.71):.5;
    const detail=1+(broad-.5)*.10+(medium-.5)*.20*mediumWeight+(fine-.5)*.17*fineWeight;
-   const diffuse=Math.max(0,nx*s.light.x+ny*s.light.y+nz*s.light.z),shade=.42+.67*diffuse,rim=Math.pow(1-Math.max(0,-(nx*dx+ny*dy+nz*dz)),5);
+   const diffuse=Math.max(0,normalX*s.light.x+normalY*s.light.y+normalZ*s.light.z),shade=.42+.67*diffuse,rim=Math.pow(1-Math.max(0,-(normalX*dx+normalY*dy+normalZ*dz)),5);
    r*=shade*detail;g*=shade*detail;b*=shade*detail;
    if(s.earth>.5){if(b>r*1.3&&b>g*1.05){r+=4*shade;g+=12*shade;b+=19*shade;}r+=rim*21;g+=rim*48;b+=rim*77;}
    if(s.ground){
-    const ground=s.ground,R=ground.radius,tx=(nx*ground.right.x+ny*ground.right.y+nz*ground.right.z)*R,tz=(nx*ground.tangent.x+ny*ground.tangent.y+nz*ground.tangent.z)*R,distance=Math.hypot(tx,tz),edge=smooth((ground.extent*.95-distance)/(ground.extent*.22));
-    if(edge>0&&nx*ground.radial.x+ny*ground.radial.y+nz*ground.radial.z>.8){
-     const field=sampleField(F,tx/12,tz/12),small=sampleField(F,tx/.9+.13,tz/.9+.43),grain=fineWeight>.001?sampleField(F,tx/.08+.47,tz/.08+.81):.5,coverage=clip(.36+field*.42),relief=.88+small*.14+(grain-.5)*.055*fineWeight;
-     const a=s.groundA,z=s.groundB;
-     const fog=smooth((dist*R/s.radius-3)/32)*.69;let gr=(a[0]*(1-coverage)+z[0]*coverage)*relief,gg=(a[1]*(1-coverage)+z[1]*coverage)*relief,gb=(a[2]*(1-coverage)+z[2]*coverage)*relief;
-     if(ground.type==='gas'){const softness=.22+sampleField(W,tx/9,tz/5)*.63,bright=s.gasBright,shadow=s.gasShadow;gr=shadow[0]*(1-softness)+bright[0]*softness;gg=shadow[1]*(1-softness)+bright[1]*softness;gb=shadow[2]*(1-softness)+bright[2]*softness;}
-     gr=gr*(1-fog)+background[0]*fog;gg=gg*(1-fog)+background[1]*fog;gb=gb*(1-fog)+background[2]*fog;
-     const blend=edge*ground.opacity;r=r*(1-blend)+gr*blend;g=g*(1-blend)+gg*blend;b=b*(1-blend)+gb*blend;
+    const ground=s.ground,R=ground.radius,tx=(nx*ground.right.x+ny*ground.right.y+nz*ground.right.z)*R,tz=(nx*ground.tangent.x+ny*ground.tangent.y+nz*ground.tangent.z)*R;
+    const distance=R*Math.sqrt(Math.max(0,2-2*(nx*ground.radial.x+ny*ground.radial.y+nz*ground.radial.z))),blend=surfaceDetailWeight(distance,ground.detailRadius);
+    if(blend>.00001){
+     const field=sampleField(F,tx/12,tz/12),small=sampleField(F,tx/.9+.13,tz/.9+.43),grain=fineWeight>.001?sampleField(F,tx/.08+.47,tz/.08+.81):.5,coverage=clip(.36+field*.42),relief=(.88+small*.14+(grain-.5)*.055*fineWeight)*shade;
+     const a=s.groundA,z=s.groundB,gr=(a[0]*(1-coverage)+z[0]*coverage)*relief,gg=(a[1]*(1-coverage)+z[1]*coverage)*relief,gb=(a[2]*(1-coverage)+z[2]*coverage)*relief;
+     r=r*(1-blend)+gr*blend;g=g*(1-blend)+gg*blend;b=b*(1-blend)+gb*blend;
     }
+   }
+   if(s.type===5){
+    const gran=sampleField(F,u*170,v*85),spots=smooth((sampleField(W,u*18,v*9)-.67)/.16),limb=.78+.22*Math.max(0,-(nx*dx+ny*dy+nz*dz)),brightness=limb*(1-spots*.8);
+    r=(s.a[0]*(1-gran)+s.b[0]*gran)*brightness;g=(s.a[1]*(1-gran)+s.b[1]*gran)*brightness;b=(s.a[2]*(1-gran)+s.b[2]*gran)*brightness;
    }
    if(s.cloudCover>.01){
     // Shader clouds were formerly omitted by Canvas. Use the same fixed seed
@@ -268,6 +269,26 @@ export class SoftwareRenderer {
     r=r*(1-alpha)+white*illum*alpha;g=g*(1-alpha)+(white+5)*illum*alpha;b=b*(1-alpha)+(white+12)*illum*alpha;
    }
    const i=(y*bw+x)*4;data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255*hitCoverage;
+  }
+  this.bufferContext.putImageData(image,0,0);this.context.imageSmoothingEnabled=true;this.context.drawImage(this.buffer,0,0,width,height);
+ }
+ drawRings(rings,spheres,camera,width,height){
+  if(!rings.length||!this.rayCache)return;
+  const bw=this.buffer.width,bh=this.buffer.height,cm=camera.matrixWorld.elements,o=camera.position,rays=this.rayCache.rays;
+  const image=this.planetImage,data=image.data;data.fill(0);
+  const bodies=spheres.map(s=>({...s,ox:o.x-s.center.x,oy:o.y-s.center.y,oz:o.z-s.center.z,bound:o.distanceToSquared(s.center)-s.radius*s.radius}));
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){
+   const ri=(y*bw+x)*3,rx=rays[ri],ry=rays[ri+1],rz=rays[ri+2],dx=cm[0]*rx+cm[4]*ry+cm[8]*rz,dy=cm[1]*rx+cm[5]*ry+cm[9]*rz,dz=cm[2]*rx+cm[6]*ry+cm[10]*rz;
+   for(const ring of rings){
+    const n=ring.normal,den=dx*n.x+dy*n.y+dz*n.z;if(Math.abs(den)<1e-9)continue;
+    const cx=ring.center.x-o.x,cy=ring.center.y-o.y,cz=ring.center.z-o.z,t=(cx*n.x+cy*n.y+cz*n.z)/den;if(t<=0)continue;
+    const r=Math.hypot(dx*t-cx,dy*t-cy,dz*t-cz)/ring.radius;if(r<1.23||r>2.36)continue;
+    // Ring pixels behind the solid planet never paint over its front surface.
+    let hidden=false;for(const s of bodies){const b=s.ox*dx+s.oy*dy+s.oz*dz,d=b*b-s.bound;if(d<0)continue;const near=-b-Math.sqrt(d);if(near>0&&near<t){hidden=true;break}}
+    if(hidden)continue;
+    const footprint=2*t*Math.tan(camera.fov*Math.PI/360)/(bh*ring.radius),profile=saturnRingProfile(r,footprint),illum=.55+.45*Math.abs(n.dot(ring.light.clone().normalize()));
+    const i=(y*bw+x)*4;data[i]=profile.color[0]*illum;data[i+1]=profile.color[1]*illum;data[i+2]=profile.color[2]*illum;data[i+3]=profile.alpha*255;
+   }
   }
   this.bufferContext.putImageData(image,0,0);this.context.imageSmoothingEnabled=true;this.context.drawImage(this.buffer,0,0,width,height);
  }

@@ -7,7 +7,7 @@ const realClearTimeout = globalThis.clearTimeout;
 const realSynth = globalThis.speechSynthesis;
 const realUtterance = globalThis.SpeechSynthesisUtterance;
 const realStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-const localFemale = { name: 'Microsoft Huihui - Chinese (Simplified)', lang: 'zh-CN', localService: true };
+const localFemale = { name: 'Microsoft Yaoyao - Chinese (Simplified, PRC)', lang: 'zh-CN', localService: true };
 const remoteFemale = { name: 'Microsoft Xiaoxiao Online (Natural)', lang: 'zh-CN', localService: false };
 let passed = 0;
 
@@ -62,6 +62,14 @@ async function check(name, test) {
 }
 
 try {
+  await check('only the requested Yaoyao voice is offered, even with stored older preferences', async () => {
+    const storage = new Map([[VOICE_PREFERENCE_KEY, JSON.stringify({voiceId:voiceIdentity(remoteFemale),rate:1.2})]]);
+    const {voice} = fixture([remoteFemale, localFemale], {storage});
+    assert.equal(voice.voiceName, localFemale.name);
+    assert.deepEqual(voice.listVoices().map(v=>v.name), [localFemale.name]);
+    assert.equal(voice.selectVoice(voiceIdentity(remoteFemale)).ok, false);
+    assert.equal(voice.rate,1.2);
+  });
   await check('local Mandarin female selection, faster rate and caption at onstart', async () => {
     const { voice, synth, captions, busy, clock } = fixture([remoteFemale, localFemale]);
     assert.equal(voice.voiceName, localFemale.name);
@@ -186,67 +194,64 @@ try {
   await check('intro and phase copy use navigation units and short flight instructions', async () => {
     const { voice } = fixture();
     const intro = voice.intro({ b: { name: '比邻星 b' }, distance: 4.25 * 9460730472580.8, duration: 342 * 86400 });
-    assert.match(intro, /^准备出发，前往比邻星 b。全程约4.25光年。预计航行342天。/);
+    assert.match(intro, /^准备出发，前往比邻星 b，全程约4.25光年，预计航行342天，/);
     assert.match(voice.stage({ s: { kind: 'near', phaseIndex: 0, body: { style: 'earth' } } }), /离地悬停.*低空前移.*爬升/);
-    assert.match(voice.arrival({ b: { name: '木星', style: 'jupiter' } }), /浮空港/);
-    assert.match(voice.intro({ b: { name: 'DX3906（架空演绎）' }, distance: 1, duration: 1 }), /前往DX3906。/);
+    assert.match(voice.arrival({ b: { name: '木星', style: 'jupiter' } }), /观测轨道/);
+    assert.doesNotMatch(voice.stage({s:{kind:'near',arr:true,phaseIndex:2,body:{name:'木星',style:'jupiter'}}}), /下降/);
+    assert.match(voice.intro({ b: { name: 'DX3906（架空演绎）' }, distance: 1, duration: 1 }), /前往DX3906，/);
   });
 
-  await check('voice lists contain actual Chinese entries only with honest language and gender hints', async () => {
+  await check('voice panel exposes only actual Yaoyao voices without invented alternatives', async () => {
     const cantonese = { name: 'Sinji', lang: 'zh-HK', localService: true };
     const unknown = { name: 'Device Chinese', lang: 'zh-CN', localService: true };
     const english = { name: 'English Alice', lang: 'en-US', localService: true };
     const { voice, availability } = fixture([remoteFemale, localFemale, localFemale, cantonese, unknown, english]);
     const list = voice.listVoices();
-    assert.equal(list.length, 4);
+    assert.equal(list.length, 1);
     assert.equal(list.filter(v => v.recommended).length, 1);
     assert.equal(list.find(v => v.recommended).name, localFemale.name);
-    assert.equal(list.find(v => v.name === 'Sinji').languageLabel, '粤语');
-    assert.equal(list.find(v => v.name === 'Device Chinese').genderHint, 'unknown');
-    assert.equal(availability.at(-1).chineseCount, 4);
-    assert.equal(availability.at(-1).mandarinCount, 3);
+    assert.equal(list[0].languageLabel, '普通话');
+    assert.equal(availability.at(-1).chineseCount, 1);
+    assert.equal(availability.at(-1).mandarinCount, 1);
   });
 
-  await check('explicit voice and rate preferences survive reconstruction, invalid choices do not persist', async () => {
+  await check('rate survives reconstruction and other voice choices cannot replace Yaoyao', async () => {
     const first = fixture([localFemale, remoteFemale]);
     const remoteId = voiceIdentity(remoteFemale);
-    assert.equal(first.voice.selectVoice(remoteId).ok, true);
-    assert.equal(first.voice.voiceName, remoteFemale.name);
+    assert.equal(first.voice.selectVoice(remoteId).ok, false);
+    assert.equal(first.voice.voiceName, localFemale.name);
     assert.equal(first.voice.setRate(1.25), 1.25);
     const saved = first.storage.get(VOICE_PREFERENCE_KEY);
     assert.deepEqual(first.voice.selectVoice('invented Azure voice'), { ok: false, reason: 'unavailable' });
     assert.equal(first.storage.get(VOICE_PREFERENCE_KEY), saved);
     const next = fixture([localFemale, remoteFemale], { storage: first.storage });
-    assert.equal(next.voice.voiceId, remoteId);
+    assert.equal(next.voice.voiceId, voiceIdentity(localFemale));
     assert.equal(next.voice.rate, 1.25);
-    assert.equal(next.voice.listVoices().find(v => v.selected).name, remoteFemale.name);
+    assert.equal(next.voice.listVoices().find(v => v.selected).name, localFemale.name);
     assert.equal(next.voice.selectVoice('auto').ok, true);
     assert.equal(next.voice.voiceName, localFemale.name);
     assert.equal(next.voice.preferredVoiceId, 'auto');
     assert.equal(next.voice.rate, 1.25);
   });
 
-  await check('temporary voice disappearance falls back honestly and restores the saved preference', async () => {
+  await check('temporary Yaoyao disappearance keeps captions and restores only the requested voice', async () => {
     const { voice, synth, availability, voiceLists } = fixture([localFemale, remoteFemale]);
-    const remoteId = voiceIdentity(remoteFemale);
-    voice.selectVoice(remoteId);
-    synth.voices = [localFemale]; synth.voicesChanged();
-    assert.equal(voice.voiceName, localFemale.name);
-    assert.equal(voice.preferredVoiceId, remoteId);
-    assert.equal(availability.at(-1).preferredMissing, true);
-    assert.match(availability.at(-1).message, /暂不可用/);
+    synth.voices = [remoteFemale]; synth.voicesChanged();
+    assert.equal(voice.available, false);
+    assert.equal(voice.voiceName, '');
+    assert.match(availability.at(-1).message, /未提供 Microsoft Yaoyao/);
     synth.voices = [remoteFemale, localFemale]; synth.voicesChanged();
-    assert.equal(voice.voiceId, remoteId);
+    assert.equal(voice.voiceId, voiceIdentity(localFemale));
     assert.equal(availability.at(-1).preferredMissing, false);
-    assert.equal(voiceLists.at(-1).find(v => v.selected).id, remoteId);
+    assert.equal(voiceLists.at(-1).find(v => v.selected).id, voiceIdentity(localFemale));
   });
 
   await check('audition uses the selected real voice while muted and never replaces navigation captions or preferences', async () => {
     const { voice, synth, captions, previewCaptions, states } = fixture([localFemale, remoteFemale]);
     voice.setEnabled(false);
     const selected = voice.voiceId;
-    const done = voice.preview(voiceIdentity(remoteFemale), { rate: 1.3 });
-    assert.equal(synth.sent.at(-1).voice, remoteFemale);
+    const done = voice.preview(voiceIdentity(localFemale), { rate: 1.3 });
+    assert.equal(synth.sent.at(-1).voice, localFemale);
     assert.equal(synth.sent.at(-1).rate, 1.3);
     assert.equal(synth.sent.at(-1).text, VOICE_PREVIEW_TEXT);
     assert.equal(voice.enabled, false);
@@ -286,21 +291,21 @@ try {
     assert.equal(voice.busy, false);
   });
 
-  await check('non-Mandarin Chinese voices require explicit selection and lack of Chinese is explained', async () => {
+  await check('devices without Yaoyao retain subtitles and never substitute a different language or voice', async () => {
     const cantonese = { name: 'Sinji', lang: 'zh-HK', localService: true };
     const { voice, synth, availability } = fixture([cantonese]);
     assert.equal(voice.available, false);
-    assert.equal(availability.at(-1).chineseCount, 1);
+    assert.equal(availability.at(-1).chineseCount, 0);
     assert.equal(availability.at(-1).mandarinCount, 0);
-    assert.match(availability.at(-1).message, /没有普通话/);
-    assert.equal(voice.selectVoice(voiceIdentity(cantonese)).ok, true);
-    const done = voice.preview(); synth.start(); synth.end();
-    assert.equal((await done).spoken, true);
+    assert.match(availability.at(-1).message, /未提供 Microsoft Yaoyao/);
+    assert.equal(voice.selectVoice(voiceIdentity(cantonese)).ok, false);
+    assert.equal((await voice.preview()).spoken, false);
+    assert.equal(synth.sent.length, 0);
     const noChinese = fixture([{ name: 'English', lang: 'en-US', localService: true }]);
     const missing = await noChinese.voice.preview();
     assert.equal(missing.status, 'unavailable');
     assert.equal(noChinese.synth.sent.length, 0);
-    assert.match(noChinese.availability.at(-1).message, /未提供中文语音/);
+    assert.match(noChinese.availability.at(-1).message, /未提供 Microsoft Yaoyao/);
     assert.equal(noChinese.previewCaptions[0].mode, 'fallback');
     assert.deepEqual(noChinese.captions, []);
   });
@@ -315,9 +320,10 @@ try {
     assert.equal(voice.setRate('not a rate'), 1.5);
     assert.equal(voice.setRate(0.1), 0.8);
     const second = voice.preview();
-    voice.selectVoice(voiceIdentity(remoteFemale));
-    assert.equal((await second).status, 'cancelled');
-    assert.equal(voice.voiceName, remoteFemale.name);
+    assert.equal(voice.selectVoice(voiceIdentity(remoteFemale)).ok, false);
+    synth.start(); synth.end();
+    assert.equal((await second).status, 'completed');
+    assert.equal(voice.voiceName, localFemale.name);
     const third = voice.preview(); synth.start(); synth.end();
     assert.equal((await third).status, 'completed');
     assert.equal(synth.sent.at(-1).rate, 0.8);

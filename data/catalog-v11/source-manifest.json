@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "retrievedAt": "2026-12-10T18:18:52.384954+00:00",
+  "sources": [
+    {
+      "url": "https://ssd.jpl.nasa.gov/sats/phys_par/",
+      "sha256": "9a9c004d950923ea368a8c4815d813c9c232c332d1586402a23b15d9581370d1",
+      "bytes": 96641
+    },
+    {
+      "url": "https://ssd.jpl.nasa.gov/sats/elem/",
+      "sha256": "52c7f383c284bc9300fd151758d1df80c43993e3d1b1a1143554430c80032ed5",
+      "bytes": 582924
+    },
+    {
+      "url": "https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes%2Cname%2Ca%2Ce%2Ci%2Cdiameter%2CH%2CGM%2Calbedo%2Ckind&sb-kind=a&sb-cdata=%7B%22AND%22%3A%5B%22name%7CDF%22%5D%7D&full-prec=true",
+      "sha256": "10fdf6eee7b82071e5c3d2a038ced686cf6bfd85ece654fa836a979ecbc148fd",
+      "bytes": 3029814
+    },
+    {
+      "url": "https://nadc.china-vo.org/astrodict/dictbrowseresult?tag=%E5%B0%8F%E8%A1%8C%E6%98%9F",
+      "sha256": "4999e0984203dc1a07f092d5a820268607f295f310930d7d0ab51f01cfb5024e",
+      "bytes": 147576
+    },
+    {
+      "url": "https://nadc.china-vo.org/astrodict/dictbrowseresult?tag=%E6%9C%A8%E5%8D%AB",
+      "sha256": "5d69d81e3f1738997b63b7054d0dfad19be652c68bef823c02f49cb81b34cd63",
+      "bytes": 26561
+    },
+    {
+      "url": "https://nadc.china-vo.org/astrodict/dictbrowseresult?tag=%E5%9C%9F%E5%8D%AB",
+      "sha256": "7f43ae659b72ebe8b21e8e4486e382aa88ead41806eae7660eddf2cdd36bc5d3",
+      "bytes": 27839
+    },
+    {
+      "url": "https://nadc.china-vo.org/astrodict/dictbrowseresult?tag=%E5%A4%A9%E5%8D%AB",
+      "sha256": "102ae8b4526be6d1e997aef3b50c518c2af5079a4e835ebc854f5b31af39dad0",
+      "bytes": 20154
+    },
+    {
+      "url": "https://nadc.china-vo.org/astrodict/dictbrowseresult?tag=%E6%B5%B7%E5%8D%AB",
+      "sha256": "061dd2fea51ae8e5e8896529ae87f42aac1e824aac953dd734cd374428c5ee32",
+      "bytes": 17619
+    },
+    {
+      "url": "https://nadc.china-vo.org/astrodict/dictbrowseresult?tag=%E5%86%A5%E5%8D%AB",
+      "sha256": "675402dd3dc1c72aa3ea5148d098c0a025f01dc70b63ae7a00715f4bda6f19df",
+      "bytes": 18176
+    }
+  ],
+  "counts": {
+    "dictionaryAsteroidRows": 637,
+    "matchedUniqueAsteroids": 629,
+    "moonsWithPhysicalParameters": 46,
+    "matchedMoonDictionaryRows": 162,
+    "namedMoonElementRows": 170,
+    "uniqueNamedMoons": 169
+  },
+  "exclusions": [
+    {
+      "english": "Jia-Xiang Zhang",
+      "chinese": "张家祥",
+      "termId": 2162,
+      "reason": "NADC term detail explicitly says 中文倒译,名称不存在; no exact JPL match. Not silently mapped to a similarly named asteroid."
+    },
+    {
+      "english": "Xiangliu",
+      "chinese": "共卫",
+      "termId": 24083,
+      "reason": "Satellite of Gonggong, not an independent asteroid in this SBDB asteroid query; no satellite orbital/physical source included in this snapshot."
+    },
+    {
+      "english": "'Oumuamua",
+      "designation": "2017 U1",
+      "reason": "Matched and retained in the source snapshot, but excluded from generated destinations: its negative semimajor axis and eccentricity > 1 describe an unbound trajectory, unsupported by the current bound-orbit template."
+    }
+  ],
+  "normalization": "Unicode NFKD → ASCII → lowercase alphanumeric; match only one unique JPL name. No fuzzy name matching.",
+  "scope": "Named natural satellites present in JPL mean elements and the NADC asteroid-name subset matched to JPL SBDB; not all known Solar System bodies.",
+  "duplicateSolutions": [
+    {
+      "code": "715",
+      "name": "Puck",
+      "epochs": [
+        "2000-01-01.5",
+        "2025-01-01.0"
+      ],
+      "resolution": "Keep latest epoch for navigation; retain both rows in snapshot."
+    }
+  ]
+}

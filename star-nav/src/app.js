@@ -5,19 +5,21 @@ import {UniverseMap} from './universe-map.js';
 import {NavigatorVoice} from './speech.js';
 import {PlanetStore,makeRecipe,portableRecipe} from './planet-store.js';
 import {searchArchive,addArchiveResults} from './catalog-search.js';
-import {displayBodyName as nameOf,displaySystemName as systemName,bodyType,bodyCategory,BODY_CATEGORY_LABELS,BODY_CATEGORIES} from './catalog-display.js';
+import {canLand,arrivalPolicy} from './landing-policy.js';
+import {VOICE_PREVIEW_TEXT} from './voice-catalog.js';
+import {displayBodyName as nameOf,displaySystemName as systemName,bodyType,bodySearchText,bodyCategory,BODY_CATEGORY_LABELS,BODY_CATEGORIES} from './catalog-display.js';
 const $=id=>document.getElementById(id),el=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!==undefined)a.textContent=text;return a};
 let renderer;
 try{renderer=new PlanetRenderer($('universe'))}catch(e){$('fatalMessage').textContent='图形画布无法启动：'+e.message;$('fatalError').classList.remove('hidden');$('loading').classList.add('loaded');$('retryButton').onclick=()=>location.reload();throw e}
 const worlds=new PlanetStore();
 let mission=null,flightTime=0,playing=false,phase='ready',overview=false,lastFrame=0,lastHud=0,runToken=0,planToken=0,said=new Set(),recording=false,selected='proxb',category='recommended',recipe=null,worldState='idle',originReady=Promise.resolve(),cameraResult=null,toastTimer=0,frameCount=0,archiveSeq=0,broken=false,routeBlocked=false,mapVisible=false;
-let frameCpuMs=0,frameIntervalMs=0,preparationStarted=0,landingStarted=0;
+let frameCpuMs=0,frameIntervalMs=0,preparationStarted=0,landingStarted=0,introSpeaking=false;
 const resetFlightView=attachFlightControls($('universe'),renderer,manual=>$('app').classList.toggle('camera-manual',manual));
 $('resetCameraButton').onclick=resetFlightView;
 const voice=new NavigatorVoice({
  onCaption:text=>$('caption').textContent=text,
  onSpeechState:event=>{if(event.purpose==='preview')return;$('caption').dataset.state=event.state;$('voiceButton').dataset.state=event.state;},
- onAvailability:v=>{$('voiceInfo').textContent=v.available?`当前声线：${v.voiceName}`:(v.message||'当前设备未提供中文声线 · 字幕可用');$('voiceAvailability').textContent=v.message||(v.available?'选择实际可用的音色，试听后会自动保存。':'当前设备没有中文语音。可安装系统中文语音包，或试听微软官方样音。');queueMicrotask(()=>{if($('voiceDialog').open)refreshVoicePanel()});},
+ onAvailability:v=>{$('voiceInfo').textContent=v.available?`当前声线：${v.voiceName}`:(v.message||'当前设备未提供 Microsoft Yaoyao · 字幕可用');$('voiceAvailability').textContent=v.message||'导航使用 Microsoft Yaoyao 普通话';queueMicrotask(()=>{if($('voiceDialog').open)refreshVoicePanel()});},
  onVoicesChanged:()=>queueMicrotask(()=>{if($('voiceDialog').open)refreshVoicePanel()}),
  onPreviewCaption:(text,meta)=>{$('voiceSampleText').textContent=text;if(meta?.mode==='speech')$('voicePreviewStatus').textContent='正在试听…';},
  onBusy:busy=>$('voiceButton').classList.toggle('speaking',busy)
@@ -29,7 +31,7 @@ function duration(s){if(s>=YR){const y=Math.floor(s/YR),m=Math.round((s/YR-y)*12
 function date(s){const d=new Date(Date.UTC(2684,0,1,8)+s*1000);return `${d.getUTCFullYear()}年${d.getUTCMonth()+1}月${d.getUTCDate()}日`}
 function timer(t){const seconds=Math.floor(t+1e-7);return `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}
 function showToast(t){if(recording)return;$('toast').textContent=t;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3400)}
-function pause(){playing=false;runToken++;voice.cancel();if(phase==='intro')phase='ready';$('playLabel').textContent=routeBlocked?'重新选择航线':phase==='ready'?'开始导航':phase==='arrived'?'再次航行':'继续航行';$('playButton').classList.toggle('paused',phase!=='ready'&&phase!=='arrived');$('playButton').querySelector('.play-symbol').textContent='▶'}
+function pause(){playing=false;runToken++;introSpeaking=false;voice.cancel();if(phase==='intro')phase='ready';$('playLabel').textContent=routeBlocked?'重新选择航线':phase==='ready'?'开始导航':phase==='arrived'?'再次航行':'继续航行';$('playButton').classList.toggle('paused',phase!=='ready'&&phase!=='arrived');$('playButton').querySelector('.play-symbol').textContent='▶'}
 function openSheet(id){pause();for(const d of document.querySelectorAll('dialog[open]'))d.close();$(id).showModal();}
 function setPlaying(){playing=true;lastFrame=0;$('playLabel').textContent='暂停航行';$('playButton').classList.remove('paused');$('playButton').querySelector('.play-symbol').textContent='Ⅱ'}
 function prepareDestination(m,token){
@@ -41,7 +43,7 @@ async function plan(from,to){
  const next=build(a,b,true);routeBlocked=false;pause();mission=next;selected=to;flightTime=0;phase='ready';overview=false;said.clear();const token=++planToken;recipe=makeRecipe(b);worldState='idle';renderer.setRecipe(a.id,makeRecipe(a));renderer.setRecipe(b.id,recipe);renderer.setMission(mission);resetFlightView();universeMap.setMission(mission);
  $('timeline').max=mission.preview;$('timeline').value=0;$('caption').textContent='航线已就绪，点击开始导航';$('caption').dataset.state='ready';$('playLabel').textContent='开始导航';$('playButton').classList.remove('paused');$('overviewButton').querySelector('span').textContent='全览';$('originSelect').value=a.id;
  const strip=$('routeStripSegments');strip.replaceChildren();for(const s of mission.stages){const i=el('i');i.style.height=`${s.preview/mission.preview*100}%`;i.style.background=s.kind==='warp'?'#36c796':s.kind==='jump'?'#ae9bed':'#80a6cd';strip.append(i)}
- const chapters=$('chapterButtons');chapters.replaceChildren();const examples=[['起飞',0],['入轨',mission.stages.find(s=>s.kind==='near'&&!s.arr&&s.phaseIndex===1)?.v0],['离轨',mission.stages.find(s=>s.kind==='near'&&!s.arr&&s.phaseIndex===2)?.v0],['远航',mission.stages.find(s=>s.kind==='warp'||s.kind==='system')?.v0],['到港',mission.stages.find(s=>s.kind==='near'&&s.arr)?.v0],['着陆',mission.stages.at(-1).v0]];
+ const chapters=$('chapterButtons');chapters.replaceChildren();const examples=[[canLand(a)?'起飞':'轨道出发',0],['入轨',mission.stages.find(s=>s.kind==='near'&&!s.arr&&s.phaseIndex===1)?.v0],['离轨',mission.stages.find(s=>s.kind==='near'&&!s.arr&&s.phaseIndex===2)?.v0],['远航',mission.stages.find(s=>s.kind==='warp'||s.kind==='system')?.v0],['接近',mission.stages.find(s=>s.kind==='near'&&s.arr)?.v0],[canLand(b)?'着陆':'轨道抵达',mission.stages.at(-1).v0]];
  for(const [name,t] of examples){if(t===undefined)continue;const b=el('button','',name);b.onclick=()=>{seek(t);$('moreDialog').close()};chapters.append(b)}
  originReady=worlds.prepare(a).then(r=>{if(token===planToken)renderer.setRecipe(a.id,r)});prepareDestination(mission,token);updateHUD(state(mission,0));
 }
@@ -49,25 +51,27 @@ async function start(){
  if(!mission)return;if(routeBlocked){openRoutePicker();return}if(playing){pause();return}if(phase==='arrived'){flightTime=0;phase='ready';said.clear();renderer.setMission(mission);resetFlightView()}
  if(phase==='ready'){
   const token=++runToken;phase='intro';preparationStarted=performance.now();setPlaying();$('playLabel').textContent='准备出发';$('caption').textContent='';
-  const [result]=await Promise.all([voice.speak(voice.intro(mission),{interrupt:true}),Promise.race([originReady,new Promise(r=>setTimeout(r,1500))])]);
+  introSpeaking=true;
+  voice.speak(voice.intro(mission),{interrupt:true}).finally(()=>{if(token===runToken)introSpeaking=false;});
+  // Voice discovery/playback cannot hold the ship at the pad. The short bay
+  // preparation and bounded asset readiness run concurrently with the intro.
+  await Promise.all([new Promise(r=>setTimeout(r,420)),Promise.race([originReady,new Promise(r=>setTimeout(r,650))])]);
   if(token!==runToken||!playing)return;
-  if(!result.spoken)await new Promise(r=>setTimeout(r,1600));
-  if(token!==runToken||!playing)return;
-  phase='flight';setPlaying();announce(state(mission,flightTime));
- }else{phase='flight';setPlaying();$('caption').textContent='';voice.speak(voice.stage(state(mission,flightTime)),{interrupt:true})}
+  phase='flight';said.add(0);setPlaying();
+ }else{phase='flight';setPlaying();$('caption').textContent='';const n=state(mission,flightTime);said.add(n.j);voice.speak(voice.stage(n),{interrupt:true})}
 }
-function announce(n){if(said.has(n.j))return;said.add(n.j);$('caption').textContent='';voice.speak(voice.stage(n),{interrupt:true});}
+function announce(n){if(introSpeaking||said.has(n.j))return;said.add(n.j);$('caption').textContent='';voice.speak(voice.stage(n),{interrupt:true});}
 function seek(t){pause();flightTime=clamp(t,0,mission.preview);phase=flightTime<=0?'ready':flightTime>=mission.preview?'arrived':'flight';said=new Set(mission.stages.map((s,i)=>s.v0<=flightTime?i:null).filter(x=>x!==null));$('caption').textContent=phase==='ready'?'航线已就绪，点击开始导航':phase==='arrived'?voice.arrival(mission):voice.stage(state(mission,flightTime));$('playLabel').textContent=routeBlocked?'重新选择航线':phase==='ready'?'开始导航':phase==='arrived'?'再次航行':'继续航行';updateHUD(state(mission,flightTime));}
 function updateHUD(n){
- const ground=phase==='ready'||phase==='intro',done=phase==='arrived',s=n.s;
+ const ground=phase==='ready'||phase==='intro',done=phase==='arrived',s=n.s,stationary=ground?canLand(mission.a):done?canLand(mission.b):false;
  $('instructionEyebrow').textContent=ground?(phase==='intro'?'出港检查 · 全员就位':'航线已规划'):done?'航程结束':s.kind==='warp'?'曲率航道已接入':s.kind==='jump'?'虫洞接驳':'保持规划航迹';
  $('instructionTitle').textContent=ground?'准备出发':done?'已抵达目的地':s.kind==='near'?s.title:s.kind==='system'?s.title:s.kind==='jump'?'虫洞通行':`前方 ${distance(n.next)}`;
  $('instructionSubtitle').textContent=ground?`${nameOf(mission.a)}${port(mission.a)} · 苏星海船长`:done?`${nameOf(mission.b)}${port(mission.b)} · 欢迎抵达`:s.kind==='warp'?`前往 ${s.target}`:s.kind==='jump'?'正在切换出口参考系':s.kind==='near'?`${nameOf(s.body)} · ${s.arr?'进港航道':'离港航道'}`:`${systemName(s.system)} · 曲率保持锁止`;
- let speed=ground||done?0:n.v,unit=speed>=.01*C?'c':speed>=1?'km/s':'m/s';$('speed').textContent=unit==='c'?(speed/C).toFixed(2):unit==='km/s'?speed.toFixed(speed>100?0:1):(speed*1000).toFixed(speed<.001?0:1);$('speedUnit').textContent=unit;$('speed').style.fontSize=$('speed').textContent.length>5?'19px':'25px';
- $('enginePill').textContent=ground||done?'停泊':s.kind==='near'&&s.phaseIndex===1?'轨道滑行':s.mode;$('enginePill').style.color=s.kind==='warp'&&!ground?'#76e5ba':'#d6e1ed';
- $('sceneName').textContent=ground?`${nameOf(mission.a)} · ${gas(mission.a)?'浮空港':'地表港'}`:done?`${nameOf(mission.b)} · 抵达`:s.kind==='near'?`${nameOf(s.body)} · ${s.arr?'进港空间':'近地空间'}`:s.kind==='system'?systemName(s.system):s.kind==='warp'?'星际高速航道':'虫洞连接';
- $('altitude').textContent=ground?'地表待命':done?'停泊完成':n.heightKm!==null?`${gas(s.body)?'参考层上方':'高度'} ${distance(n.heightKm)}`:s.kind==='warp'?`${distance(n.remain)} 后抵达目的地`:'沿分配航道航行';
- $('heading').textContent=ground||done?'方位 — 停泊':`方位 ${(n.az??0).toFixed(12)}°`;$('elevation').textContent=ground||done?'仰角 — 停泊':`仰角 ${(n.el??0)>=0?'+':''}${(n.el??0).toFixed(12)}°`;
+ let speed=stationary?0:n.v,unit=speed>=.01*C?'c':speed>=1?'km/s':'m/s';$('speed').textContent=unit==='c'?(speed/C).toFixed(2):unit==='km/s'?speed.toFixed(speed>100?0:1):(speed*1000).toFixed(speed<.001?0:1);$('speedUnit').textContent=unit;$('speed').style.fontSize=$('speed').textContent.length>5?'19px':'25px';
+ $('enginePill').textContent=stationary?'停泊':(ground||done||n.coasting)?'轨道滑行':s.mode;$('enginePill').style.color=s.kind==='warp'&&!ground?'#76e5ba':'#d6e1ed';
+ $('sceneName').textContent=ground?`${nameOf(mission.a)} · ${port(mission.a)}`:done?`${nameOf(mission.b)} · ${canLand(mission.b)?'基地抵达':'轨道抵达'}`:s.kind==='near'?`${nameOf(s.body)} · ${s.arr?'接近空间':'近行星空间'}`:s.kind==='system'?systemName(s.system):s.kind==='warp'?'星际高速航道':'虫洞连接';
+ $('altitude').textContent=stationary?(ground?'地表待命':'停泊完成'):n.heightKm!==null?`${gas(s.body)?'参考层上方':'高度'} ${distance(n.heightKm)}`:s.kind==='warp'?`${distance(n.remain)} 后抵达目的地`:'沿分配航道航行';
+ $('heading').textContent=stationary?'方位 — 停泊':`方位 ${(n.az??0).toFixed(12)}°`;$('elevation').textContent=stationary?'仰角 — 停泊':`仰角 ${(n.el??0)>=0?'+':''}${(n.el??0).toFixed(12)}°`;
  $('placeTag').textContent=ground?nameOf(mission.a)+port(mission.a):done?nameOf(mission.b)+port(mission.b):s.kind==='near'?nameOf(s.body)+(s.arr?'进港航道':'离港航道'):s.kind==='system'?systemName(s.system):s.kind==='jump'?'虫洞接驳通道':'曲率高速航道';
  $('remaining').textContent=done?'已抵达 · '+nameOf(mission.b):`${duration(Math.max(0,mission.duration-(ground?0:n.elapsed)))}  ·  ${distance(ground?mission.distance:n.remain)}`;
  $('eta').textContent=done?'星海号已完成本次航行':`${date(mission.duration)} 预计到达${ground?' · 约 3 分钟演示':''}`;
@@ -87,7 +91,7 @@ function renderLabels(result){
 function tick(now){
  if(broken)return;requestAnimationFrame(tick);if(!mission)return;if(mapVisible){lastFrame=now;return;}const cpuStart=performance.now(),dt=lastFrame?Math.min(1,(now-lastFrame)/1000):0;if(dt>0)frameIntervalMs=frameIntervalMs?frameIntervalMs*.85+dt*150:dt*1000;lastFrame=now;
  if(playing&&phase==='flight'){flightTime=Math.min(mission.preview,flightTime+dt);const n=state(mission,flightTime);if(n.atEnd){playing=false;phase='arrived';landingStarted=now;$('playLabel').textContent='再次航行';$('playButton').querySelector('.play-symbol').textContent='▶';$('caption').textContent='';voice.speak(voice.arrival(mission),{interrupt:true})}else announce(n)}
- const n=state(mission,flightTime);try{cameraResult=renderer.render(n,{time:flightTime,wallTime:now/1000,overview,preflight:phase==='ready'||phase==='intro',arrived:phase==='arrived',prepareLift:phase==='intro'?clamp((now-preparationStarted)/900,0,1):0,landingStow:phase==='arrived'?clamp((now-landingStarted)/1200,0,1):1,playing});}catch(e){fatal(e);return}
+ const n=state(mission,flightTime);try{cameraResult=renderer.render(n,{time:flightTime,wallTime:now/1000,overview,preflight:phase==='ready'||phase==='intro',arrived:phase==='arrived',prepareLift:phase==='intro'?clamp((now-preparationStarted)/420,0,1):0,landingStow:phase==='arrived'?clamp((now-landingStarted)/1200,0,1):1,playing});}catch(e){fatal(e);return}
  frameCpuMs=performance.now()-cpuStart;if(now-lastHud>100||frameCount<3){updateHUD(n);renderLabels(cameraResult);lastHud=now}frameCount++;
 }
 function resize(){const r=$('app').getBoundingClientRect();renderer.resize(r.width,r.height);universeMap.resize()}
@@ -100,12 +104,12 @@ function openRoutePicker(){
 }
 function results(){
  const q=$('destinationSearch').value.trim().toLowerCase(),preferred=['earth','moon','mars','jupiter','europa','titan','proxb','trape','lhsb','55e','bennu','blue'];let list=CAT.bodies.filter(b=>b.id!==$('originSelect').value);
- if(q)list=list.filter(b=>`${b.id} ${nameOf(b)} ${b.name} ${systemName(sys(b.system))} ${sys(b.system).name}`.toLowerCase().includes(q));else if(category==='recommended')list=preferred.map(body).filter(b=>b&&b.id!==$('originSelect').value);else if(category==='sol')list=list.filter(b=>b.system==='sol');else if(category==='extrasolar')list=list.filter(b=>b.system!=='sol'&&b.real);
- const host=$('destinationResults');host.replaceChildren();const grouped=!q&&category!=='recommended';let previousType='';if(grouped)list.sort((a,b)=>BODY_CATEGORIES.findIndex(c=>c.id===bodyCategory(a))-BODY_CATEGORIES.findIndex(c=>c.id===bodyCategory(b)));for(const b of list){if(grouped&&bodyCategory(b)!==previousType){previousType=bodyCategory(b);host.append(el('h3','body-group-title',BODY_CATEGORY_LABELS[previousType]));}const button=el('button','destination-card'+(selected===b.id?' selected':''));const orb=el('span','mini-planet'),r=makeRecipe(b);orb.style.background=`radial-gradient(at 30% 22%,${r.palette.at(-1)},${r.palette[1]},${r.palette[0]})`;button.append(orb);const copy=el('span');copy.append(el('b','',nameOf(b)),el('small','',`${systemName(sys(b.system))} · ${bodyType(b)}`));button.append(copy);if(selected===b.id)button.append(el('i','check','✓'));button.onclick=()=>{archiveSeq++;selected=b.id;results()};host.append(button)}
+ if(q)list=list.filter(b=>`${bodySearchText(b)} ${systemName(sys(b.system))} ${sys(b.system).name}`.toLowerCase().includes(q));else if(category==='recommended')list=preferred.map(body).filter(b=>b&&b.id!==$('originSelect').value);else if(category==='sol')list=list.filter(b=>b.system==='sol');else if(category==='extrasolar')list=list.filter(b=>b.system!=='sol'&&b.real);
+ const host=$('destinationResults');host.replaceChildren();const grouped=!q&&category!=='recommended';let previousType='';if(grouped)list.sort((a,b)=>BODY_CATEGORIES.findIndex(c=>c.id===bodyCategory(a))-BODY_CATEGORIES.findIndex(c=>c.id===bodyCategory(b)));for(const b of list){if(grouped&&bodyCategory(b)!==previousType){previousType=bodyCategory(b);host.append(el('h3','body-group-title',BODY_CATEGORY_LABELS[previousType]));}const button=el('button','destination-card'+(selected===b.id?' selected':''));const orb=el('span','mini-planet'),r=makeRecipe(b);orb.style.background=`radial-gradient(at 30% 22%,${r.palette.at(-1)},${r.palette[1]},${r.palette[0]})`;button.append(orb);const copy=el('span');copy.append(el('b','',nameOf(b)),el('small','',`${systemName(sys(b.system))} · ${bodyType(b)} · ${arrivalPolicy(b).label}`));button.append(copy);if(selected===b.id)button.append(el('i','check','✓'));button.onclick=()=>{archiveSeq++;selected=b.id;results()};host.append(button)}
  if(!list.length)host.append(el('p','small-note','本地星表中没有匹配结果。可用天文学名称查询 NASA 星表。'));
- const chosen=body(selected);$('selectedDestination').replaceChildren();if(chosen){$('selectedDestination').append('目的地：',el('strong','',nameOf(chosen)));if(chosen.system!=='sol')$('selectedDestination').append(` · 距太阳约 ${sys(chosen.system).ly?.toFixed(2)||'未知'} 光年`)}
+ const chosen=body(selected);$('selectedDestination').replaceChildren();if(chosen){$('selectedDestination').append('目的地：',el('strong','',nameOf(chosen)),` · ${arrivalPolicy(chosen).label}`);if(chosen.system!=='sol')$('selectedDestination').append(` · 距太阳约 ${sys(chosen.system).ly?.toFixed(2)||'未知'} 光年`)}
  const same=chosen?.id===$('originSelect').value;
- if(same&&!routeBlocked){routeBlocked=true;pause();}
+ if((same||!chosen)&&!routeBlocked){routeBlocked=true;pause();}
  $('routeError').textContent=same?'出发地和目的地不能相同，请重新选择。':'';
  const keep=$('keepRoute');keep.classList.toggle('hidden',!routeBlocked);
  if(routeBlocked)keep.textContent=`保留原航线：${nameOf(mission.a)} → ${nameOf(mission.b)}`;
@@ -113,42 +117,41 @@ function results(){
 }
 function showPlanetInfo(open=true){
  if(!mission)return;const b=mission.b,r=recipe||makeRecipe(b),s=sys(b.system);$('planetTitle').textContent=nameOf(b);
- const entries=[['天体类别',bodyType(b)],['所属系统',systemName(s)],['近似半径',`${b.radius.toLocaleString('zh-CN')} km`],['系统位置',s.id==='sol'?'太阳系内':`赤经 ${s.ra??'—'}° · 赤纬 ${s.dec??'—'}° · ${s.ly?.toFixed(2)||'—'} 光年`],['表面依据',r.appearanceStatus],['约束与假设',r.constraint],['模型版本',`${r.version} · 种子 ${r.seed}`]];
+ const policy=arrivalPolicy(b),entries=[['天体类别',bodyType(b)],['所属系统',systemName(s)],['抵达方式',policy.label],['着陆依据',policy.reason],['近似半径',`${b.radius.toLocaleString('zh-CN')} km`],['系统位置',s.id==='sol'?'太阳系内':`赤经 ${s.ra??'—'}° · 赤纬 ${s.dec??'—'}° · ${s.ly?.toFixed(2)||'—'} 光年`],['表面依据',r.appearanceStatus],['约束与假设',r.constraint],['模型版本',`${r.version} · 种子 ${r.seed}`]];
  if(b.estimates?.length)entries.push(['缺失资料',`${b.estimates.join('、')} 使用演示估计值`]);const facts=$('planetFacts');facts.replaceChildren();for(const [k,v] of entries)facts.append(el('dt','',k),el('dd','',v));
  const card=$('planetGeneration');card.replaceChildren();const loaded=worldState==='ready';card.append(el('strong','',loaded?'目的地已准备好':worldState==='fallback'?'即时模型已就绪':'正在准备目的地'));card.append(loaded?(r.saved===false?'已在本次航行中生成，设备未允许持久缓存。':'已生成固定配方与表面材质，下次可从本机缓存复用。'):worldState==='fallback'?'细化生成不可用，当前使用固定种子的基础模型。':'纹理在后台生成，出发与航行动画继续运行。');if(open)openSheet('planetDialog');
 }
 function fatal(e){broken=true;playing=false;voice.cancel();$('fatalMessage').textContent=`${e.message||e}。请使用支持 WebGL 2 的现代浏览器，或开启设备的硬件加速。`;$('fatalError').classList.remove('hidden');$('loading').classList.add('loaded');console.error(e)}
-const VOICE_SAMPLE='准备出发，前往比邻星 b。全程约四点二五光年。离地悬停，随后转入爬升航迹。';
+const VOICE_SAMPLE=VOICE_PREVIEW_TEXT;
 let previewVoiceToken=0;
 function refreshVoicePanel(){
  const list=voice.listVoices?.()||[],host=$('voiceOptions');host.replaceChildren();
- if(!list.length)host.append(el('div','voice-empty','可先到微软官方试听音色。使用已启用中文语音的设备或浏览器后，这里会列出实际可选的声音。'));
+ if(!list.length)host.append(el('div','voice-empty','当前设备未提供 Microsoft Yaoyao 普通话。启用系统对应语音包后可播报，当前航行保留字幕。'));
  for(const item of list){
   const row=el('div','voice-option'+(item.selected?' selected':''));row.dataset.voiceId=item.id;
   const choose=el('button','voice-choice');choose.setAttribute('aria-label',`选择音色 ${item.name}`);choose.setAttribute('aria-pressed',String(item.selected));
   choose.append(el('b','',item.name),el('small','',`${item.languageLabel||item.lang} · ${item.local?'设备本地':'需要联网'}${item.recommended?' · 推荐':''}${item.selected?' · 当前使用':''}`));
-  choose.onclick=()=>{voice.selectVoice(item.id);refreshVoicePanel();$('voicePreviewStatus').textContent='音色已保存，点击试听可比较效果。'};
+  choose.onclick=()=>{voice.selectVoice(item.id);refreshVoicePanel();$('voicePreviewStatus').textContent='导航固定使用此音色。'};
   const listen=el('button','voice-preview','试听');listen.setAttribute('aria-label',`试听 ${item.name}`);listen.onclick=()=>previewVoice(item.id);
   row.append(choose,listen);host.append(row);
  }
  $('voiceRate').value=voice.rate||1.16;$('voiceRateValue').textContent=`${(voice.rate||1.16).toFixed(2)} 倍`;
- $('voiceAutoButton').disabled=!list.length;$('voiceAutoButton').classList.toggle('hidden',!list.length);$('voiceRate').closest('label').classList.toggle('hidden',!list.length);$('voiceSampleText').classList.toggle('hidden',!list.length);$('voicePreviewStatus').classList.toggle('hidden',!list.length);
+ $('voiceRate').closest('label').classList.toggle('hidden',!list.length);$('voiceSampleText').classList.toggle('hidden',!list.length);$('voicePreviewStatus').classList.toggle('hidden',!list.length);
 }
-function openVoiceSettings(){openSheet('voiceDialog');refreshVoicePanel();$('voiceSampleText').textContent=VOICE_SAMPLE;$('voicePreviewStatus').textContent='点选音色后，可以试听同一段导航词。';voice.ready();}
+function openVoiceSettings(){openSheet('voiceDialog');refreshVoicePanel();$('voiceSampleText').textContent=VOICE_SAMPLE;$('voicePreviewStatus').textContent='点击试听 Microsoft Yaoyao 导航播报。';voice.ready();}
 async function previewVoice(id){
  const token=++previewVoiceToken;$('voicePreviewStatus').textContent='正在准备试听…';
  const result=await voice.preview(id,{text:VOICE_SAMPLE,rate:voice.rate});
  if(token!==previewVoiceToken||!$('voiceDialog').open)return;
- const label={completed:'试听完成。喜欢这款音色，点名称即可设为导航声音。','start-timeout':'语音未能及时启动。请试用另一款音色，或检查系统语音设置。',unavailable:'当前设备没有可用中文音色。',error:'这款音色播放失败，可以换一款试听。',cancelled:'试听已停止。',timeout:'试听已停止，语音服务未及时完成。'};
- $('voicePreviewStatus').textContent=label[result.status]||(result.spoken?'试听完成。':'未能完成试听，请换一款音色。');
+ const label={completed:'试听完成，导航使用 Microsoft Yaoyao。','start-timeout':'语音未能及时启动，请检查系统语音设置。',unavailable:'当前设备没有 Microsoft Yaoyao 普通话。',error:'系统语音播放失败，导航仍可显示字幕。',cancelled:'试听已停止。',timeout:'试听已停止，语音服务未及时完成。'};
+ $('voicePreviewStatus').textContent=label[result.status]||(result.spoken?'试听完成。':'未能完成试听，导航保留字幕。');
 }
 $('voiceSettingsButton').onclick=openVoiceSettings;
 $('voiceRate').oninput=()=>{const rate=voice.setRate(+$('voiceRate').value);$('voiceRateValue').textContent=`${rate.toFixed(2)} 倍`;};
-$('voiceAutoButton').onclick=()=>{voice.selectVoice('auto');refreshVoicePanel();$('voicePreviewStatus').textContent='已恢复推荐音色。';};
 $('voiceDialog').addEventListener('close',()=>{previewVoiceToken++;voice.cancel();});
 $('playButton').onclick=()=>start().catch(e=>{pause();showToast(e.message)});$('routeButton').onclick=openRoutePicker;
 $('universeMapButton').onclick=openUniverseMap;$('moreButton').onclick=()=>openSheet('moreDialog');$('exitButton').onclick=openUniverseMap;$('overviewButton').onclick=()=>{overview=!overview;$('overviewButton').querySelector('span').textContent=overview?'跟随':'全览';$('overviewButton').setAttribute('aria-label',overview?'返回跟随视角':'全览航线');$('moreDialog').close()};
-$('voiceButton').onclick=()=>{voice.setEnabled(!voice.enabled);$('voiceButton').classList.toggle('muted',!voice.enabled);$('voiceButton').setAttribute('aria-label',voice.enabled?'关闭语音播报':'开启语音播报');showToast(voice.enabled?(voice.available?'语音播报已开启':'当前设备没有普通话声线，继续显示字幕'):'语音已关闭，字幕保留')};
+$('voiceButton').onclick=()=>{voice.setEnabled(!voice.enabled);$('voiceButton').classList.toggle('muted',!voice.enabled);$('voiceButton').setAttribute('aria-label',voice.enabled?'关闭语音播报':'开启语音播报');showToast(voice.enabled?(voice.available?'语音播报已开启':'当前设备未提供 Microsoft Yaoyao，继续显示字幕'):'语音已关闭，字幕保留')};
 $('recordButton').onclick=()=>{recording=!recording;$('app').classList.toggle('recording',recording);$('recordState').textContent=recording?'已开启':'关闭';if(recording)$('moreDialog').close()};$('fullscreenButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('app').requestFullscreen)await $('app').requestFullscreen();else showToast('当前浏览器不支持网页全屏，可使用浏览器全屏模式');$('moreDialog').close();resize()}catch{showToast('浏览器未允许全屏，页面仍会随窗口自动铺开')}};
 $('restartButton').onclick=()=>{seek(0);$('moreDialog').close()};$('timeline').oninput=()=>seek(+$('timeline').value);$('planetInfoButton').onclick=()=>showPlanetInfo();$('feedbackButton').onclick=()=>openSheet('feedbackDialog');
 $('feedbackForm').onsubmit=e=>{e.preventDefault();let link;try{link=new URL($('feedbackSource').value)}catch{return}if(!['https:','http:'].includes(link.protocol)){showToast('请填写可访问的资料网页链接');return}const r=recipe||makeRecipe(mission.b),bodyText=`天体：${nameOf(mission.b)} (${mission.b.id})\n模型版本：${r.version} / ${r.publishedRevision}\n生成种子：${r.seed}\n修正项目：${$('feedbackField').value}\n\n建议：\n${$('feedbackText').value.trim()}\n\n依据：\n${link.href}\n\n当前模型说明：${r.appearanceStatus}\n${r.constraint}\n\n此建议需要维护者核对来源并审核；不自动改变当前航程。`;const url=new URL('https://github.com/qcya/qcya_ovo-file/issues/new');url.searchParams.set('title',`[星际地图修正] ${nameOf(mission.b)} · ${$('feedbackField').value}`);url.searchParams.set('body',bodyText);window.open(url.href,'_blank','noopener,noreferrer')};

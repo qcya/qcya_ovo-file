@@ -1,9 +1,10 @@
 // Device speech only. Voice identity is reported honestly; Web Speech does not
 // expose a reliable gender field or promise the same voices on every device.
 import { displayBodyName } from './catalog-display.js';
+import { canLand } from './landing-policy.js';
 import { DEFAULT_VOICE_RATE, VOICE_PREFERENCE_KEY, VOICE_PREVIEW_TEXT,
   isChineseVoice, isMandarinVoice, voiceIdentity, voiceGenderHint,
-  voiceLanguageLabel, voiceScore, normalizeVoiceRate } from './voice-catalog.js';
+  voiceLanguageLabel, voiceScore, normalizeVoiceRate, isNavigationVoice, smoothSpeechText } from './voice-catalog.js';
 
 const AU_KM = 149597870.7;
 const LY_KM = 9460730472580.8;
@@ -57,7 +58,7 @@ export class NavigatorVoice {
    * fallback: { status, spoken, started, captioned, fallback, error? }.
    * preview(id?, { text?, rate? }) uses actual device speech even when navigation
    * is muted. It has its own caption callback and never changes the preference.
-   * A caller awaiting an intro should retain its own playback run token, then
+   * A caller awaiting a speech result should retain its own playback run token, then
    * depart immediately after completion; it must not add a fixed 10-second wait.
    */
   constructor({ onCaption, onAvailability, onBusy, onSpeechState, onVoicesChanged, onPreviewCaption } = {}) {
@@ -73,7 +74,8 @@ export class NavigatorVoice {
     try {
       const preferences = JSON.parse(globalThis.localStorage?.getItem(VOICE_PREFERENCE_KEY) || 'null');
       if (preferences && typeof preferences === 'object') {
-        this._preferredVoiceId = typeof preferences.voiceId === 'string' ? preferences.voiceId : '';
+        // Older releases let the device select another Chinese voice. The
+        // requested voice is now fixed; retain speed, not a stale voice choice.
         if (typeof preferences.rate === 'number') this._rate = normalizeVoiceRate(preferences.rate);
       }
     } catch { /* Voice use does not depend on permission to store preferences. */ }
@@ -120,8 +122,7 @@ export class NavigatorVoice {
     const preferredMissing = Boolean(this._preferredVoiceId && !this._voices.some(v => voiceIdentity(v) === this._preferredVoiceId));
     let message;
     if (!this._supported) message = '当前浏览器不支持语音播报；字幕仍可用。';
-    else if (!chineseCount) message = '当前设备未提供中文语音；字幕仍可用。';
-    else if (!this.available) message = '当前设备没有普通话声线，可选择其他中文声线。';
+    else if (!chineseCount || !this.available) message = '当前设备未提供 Microsoft Yaoyao 普通话，导航保留字幕。';
     else if (preferredMissing) message = `已选音色暂不可用，当前使用${this.voiceName}。`;
     else message = `当前使用${this.voiceName}。`;
     return { supported: this._supported, available: this.available,
@@ -135,7 +136,7 @@ export class NavigatorVoice {
     if (this._supported) {
       try { voices = Array.from(this._synth.getVoices() || []); } catch { /* Device voices may not be ready. */ }
     }
-    this._voices = [...new Map(voices.filter(isChineseVoice).map(v => [voiceIdentity(v), v])).values()]
+    this._voices = [...new Map(voices.filter(isNavigationVoice).map(v => [voiceIdentity(v), v])).values()]
       .sort((a, b) => Number(isMandarinVoice(b)) - Number(isMandarinVoice(a)) || voiceScore(b) - voiceScore(a) || String(a.name).localeCompare(String(b.name)));
     this._recommendedVoice = this._voices.find(isMandarinVoice) || null;
     this._voice = this._voices.find(v => voiceIdentity(v) === this._preferredVoiceId) || this._recommendedVoice;
@@ -263,7 +264,7 @@ export class NavigatorVoice {
   }
 
   _speak(text, { interrupt = false, purpose = 'navigation', voiceId, rate = this.rate } = {}) {
-    const caption = String(text || '').trim();
+    const caption = smoothSpeechText(text);
     const captionCallback = purpose === 'preview' ? 'onPreviewCaption' : 'onCaption';
     if (interrupt) this.cancel();
     const immediate = (status, showCaption = true, error) => {
@@ -349,7 +350,7 @@ export class NavigatorVoice {
     const distance = m?.jumps > 0
       ? `全程跨度约${distanceText(m.span)}，实际飞行约${distanceText(m.distance)}。`
       : `全程约${distanceText(m?.distance, Boolean(m?.same))}。`;
-    return `准备出发，前往${destination}。${distance}预计航行${durationText(m?.duration)}。全员就位。`;
+    return smoothSpeechText(`准备出发，前往${destination}。${distance}预计航行${durationText(m?.duration)}。全员就位。`);
   }
 
   stage(n) {
@@ -361,11 +362,11 @@ export class NavigatorVoice {
       if (s.arr) return [
         `已接近${bodyName(s.body)}。准备进行轨道捕获。`,
         '正在制动，进入目标轨道。',
-        '已进入停泊轨道。准备下降。',
-        isGas(s.body) ? '开始下降。正在接近浮空港。' : '开始下降。正在接近着陆区。',
+        canLand(s.body) ? '已进入停泊轨道，准备下降。' : '已进入观测轨道，保持环绕观察。',
+        canLand(s.body) ? '开始下降，正在接近着陆基地。' : '保持观测轨道。',
       ][phase] || '';
       return [
-        isGas(s.body) ? '离开浮空港，平稳前移。随后转入爬升航迹。' : '离地悬停，低空前移。随后转入爬升航迹。',
+        '离地悬停，低空前移，随后转入爬升航迹。',
         '已进入停泊轨道，保持环绕飞行。',
         '沿轨道切线加速，进入逃逸航迹。',
         n?.m?.same ? `离轨完成。沿转移航道前往${bodyName(n.m.b)}。` : '离轨完成。继续前往恒星系出口。',
@@ -385,6 +386,8 @@ export class NavigatorVoice {
   }
 
   arrival(m) {
-    return `已抵达${bodyName(m?.b)}。星海号已停靠${isGas(m?.b) ? '浮空港' : '地表港'}。本次导航结束。`;
+    return canLand(m?.b)
+      ? `已抵达${bodyName(m?.b)}，星海号已停靠地表基地，本次导航结束。`
+      : `已抵达${bodyName(m?.b)}观测轨道，保持环绕观察，本次导航结束。`;
   }
 }

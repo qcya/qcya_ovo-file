@@ -8,6 +8,9 @@ import { shipActuation } from './flight-actuation.js';
 import { isPointOccluded, isPointInFrontOfCamera } from './celestial-occlusion.js';
 import { displayBodyName, displaySystemName } from './catalog-display.js';
 import earthImage from './assets/earth.jpg';
+import jupiterImage from './assets/jupiter-cassini.jpg';
+import { canLand } from './landing-policy.js';
+import { createContinuousSphereGeometry, createSurfaceBase, surfaceDescriptor, createSaturnRings, bodyShapeAxes, shapeGeometry, BASE_ORIGIN_OFFSET_KM } from './surface-base.js';
 import { SoftwareRenderer } from './software-renderer.js';
 
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -46,6 +49,9 @@ const PLANET_FRAGMENT=`
 uniform sampler2D uMap; uniform float uHasMap; uniform float uEarth;
 uniform float uSeed; uniform float uType; uniform float uSea;
 uniform vec3 uLight; uniform vec3 uColorA; uniform vec3 uColorB;
+uniform float uSurfaceEnabled; uniform float uRadiusKm; uniform float uDetailRadius;
+uniform vec3 uPortDirection; uniform vec3 uPortRight; uniform vec3 uPortTangent;
+uniform vec3 uGroundA; uniform vec3 uGroundB;
 varying vec3 vLocal; varying vec3 vWorldNormal; varying vec3 vWorld; varying vec2 vUv;
 #include <common>
 #include <logdepthbuf_pars_fragment>
@@ -57,8 +63,21 @@ void main(){
  if(uType==1.) {col=mix(vec3(.025,.13,.22),col,smoothstep(uSea-.015,uSea+.015,terrain));}
  if(uType==2.) {float band=sin(p.y*70.+fbm(p*9.+uSeed)*8.);col=mix(uColorA,uColorB,band*.36+.5);}
  if(uType==3.) {float cracks=abs(noise3(p*70.+uSeed)-.51);col=mix(uColorA,uColorB,smoothstep(.012,.08,cracks));}
- if(uHasMap>.5) col=texture2D(uMap,vUv).rgb;
+ // Spherical UV reconstruction is shared by the dense port geometry and the
+ // opposite hemisphere, so no texture seam is introduced by the adaptive rings.
+ vec2 sphereUv=vec2(fract(atan(p.z,-p.x)/6.28318530718+1.),1.-acos(clamp(p.y,-1.,1.))/3.14159265359);
+ if(uHasMap>.5) col=texture2D(uMap,sphereUv).rgb;
  col*=.91+detail*.18;
+ if(uSurfaceEnabled>.5){
+  float distanceKm=length(p-uPortDirection)*uRadiusKm;
+  float blend=exp(-pow(distanceKm/max(.001,uDetailRadius),2.));
+  vec2 localKm=vec2(dot(p,uPortRight),dot(p,uPortTangent))*uRadiusKm;
+  float broad=fbm(vec3(localKm*.18,uSeed)),medium=fbm(vec3(localKm*2.2,uSeed*.7));
+  float fine=fbm(vec3(localKm*28.,uSeed*.31));
+  float resolved=1.-smoothstep(.002,.08,max(fwidth(localKm.x),fwidth(localKm.y)));
+  vec3 ground=mix(uGroundA,uGroundB,.30+broad*.44)*(.9+medium*.14+(fine-.5)*.07*resolved);
+  col=mix(col,ground,blend);
+ }
  vec3 n=normalize(vWorldNormal), light=normalize(uLight), viewDir=normalize(cameraPosition-vWorld);
  float diffuse=max(dot(n,light),0.); float illumination=.29+.88*pow(diffuse,.8);
  vec3 color=col*illumination;
@@ -69,6 +88,7 @@ void main(){
   color+=vec3(.004,.025,.045)*ocean*illumination;
  }
  if(uType==4.){float veins=pow(1.-abs(terrain-.48)*2.,18.);color+=vec3(1.,.15,.015)*veins*.7;}
+ if(uType==5.){float gran=fbm(p*180.+uSeed),spots=smoothstep(.77,.89,fbm(p*25.+uSeed));color=mix(uColorA,uColorB,gran)*(.78+.22*max(dot(n,viewDir),0.))*(1.-spots*.8);}
  gl_FragColor=vec4(color,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -105,7 +125,7 @@ void main(){
 function fallbackRecipe(b){
  const type=gas(b)?'gas':b.id==='earth'?'earth':b.style==='ice'?'ice':b.style==='lava'?'lava':b.radius<300?'asteroid':b.style==='titan'?'titan':b.style==='venus'?'venus':'rock';
  const palette=type==='gas'?['#94715a','#e2c599']:type==='ice'?['#788c98','#d6e8ed']:type==='earth'?['#355f35','#81945e']:b.style==='mars'?['#793f30','#c48c64']:type==='lava'?['#28222b','#775044']:['#50565a','#a1a19a'];
- return {seed:hash(b.id),type,palette,cloudCover:type==='earth'?.55:type==='gas'?.3:0,seaLevel:.48,version:'surface-1'};
+ return {seed:hash(b.id),type,palette,cloudCover:type==='earth'?.55:type==='gas'?.3:0,seaLevel:.48,version:'surface-2'};
 }
 
 function texFromRecipe(recipe){
@@ -132,66 +152,6 @@ function makeHull(points,depth,material){
 }
 
 
-function createPort(isGas){
- const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x8c9da7,roughness:.7,metalness:.35}),dark=new THREE.MeshStandardMaterial({color:0x465962,roughness:.8});
- const pad=new THREE.Mesh(new THREE.CylinderGeometry(.16,.17,.012,48),dark);pad.position.y=.008;group.add(pad);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.132,.0018,6,64),new THREE.MeshBasicMaterial({color:0xc7e6d4}));ring.rotation.x=Math.PI/2;ring.position.y=.015;group.add(ring);
- for(const x of [-.027,.027]){const marking=new THREE.Mesh(new THREE.BoxGeometry(.006,.001,.068),new THREE.MeshBasicMaterial({color:0xd3e5df}));marking.position.set(x,.015,0);group.add(marking)}
- const cross=new THREE.Mesh(new THREE.BoxGeometry(.058,.001,.006),new THREE.MeshBasicMaterial({color:0xd3e5df}));cross.position.set(0,.015,0);group.add(cross);
- for(let i=0;i<12;i++){const a=i*Math.PI/6;const light=new THREE.Mesh(new THREE.SphereGeometry(.002,6,5),new THREE.MeshBasicMaterial({color:0x8fffd0}));light.position.set(Math.sin(a)*.151,.018,Math.cos(a)*.151);group.add(light)}
- for(const x of [-.24,.24]){const b=new THREE.Mesh(new THREE.BoxGeometry(.09,.035,.21),metal);b.position.set(x,.019,-.06);group.add(b);const roof=new THREE.Mesh(new THREE.BoxGeometry(.092,.006,.213),dark);roof.position.set(x,.039,-.06);group.add(roof)}
- const tower=new THREE.Mesh(new THREE.CylinderGeometry(.008,.014,.09,8),metal);tower.position.set(.2,.047,.14);group.add(tower);
- if(isGas){for(const x of [-.18,.18])for(const z of [-.14,.14]){const pontoon=new THREE.Mesh(new THREE.SphereGeometry(.035,16,10),metal);pontoon.scale.set(1,.65,2.7);pontoon.position.set(x,-.03,z);group.add(pontoon)}}
- return group;
-}
-
-function terrainNoise(x,z,seed){
- const f=(x,z,k)=>Math.sin(x*k+seed*.000013)*Math.cos(z*k*.87+seed*.000019);
- return .52*f(x,z,.8)+.25*f(x+1,z-2,2.1)+.13*f(x-5,z+2,5.4)+.06*f(x,z,15.3)+.04*f(x,z,43.7);
-}
-
-function terrainDetail(seed,cloud=false){
- const size=512,cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d'),image=g.createImageData(size,size);
- let random=seed>>>0;
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  random=(Math.imul(random,1664525)+1013904223)>>>0;
-  const mottling=cloud?Math.sin(y*.037+Math.sin(x*.012)*2)+.42*Math.sin(x*.043+Math.sin(y*.029)*1.5):Math.sin(x*.067+Math.sin(y*.04)*2)*Math.cos(y*.053);
-  const v=cloud?220+mottling*22:207+mottling*16+(random/4294967296-.5)*36,i=(y*size+x)*4;
-  image.data[i]=v;image.data[i+1]=v;image.data[i+2]=v;image.data[i+3]=255;
- }
- g.putImageData(image,0,0);const texture=new THREE.CanvasTexture(cv);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=THREE.SRGBColorSpace;return texture;
-}
-
-function createTerrain(b,recipe,portRadial,portTangent){
- const gasSurface=gas(b)||recipe.type==='gas',extent=Math.min(42,Math.max(.06,b.radius*.009));
- const grid=144,verts=[],colors=[],uvs=[],indices=[];
- const radial=portRadial.clone(),tangent=portTangent.clone(),right=new THREE.Vector3().crossVectors(radial,tangent).normalize();
- const palette=recipe.palette||fallbackRecipe(b).palette;
- const base=recipe.type==='earth'?new THREE.Color('#617d45'):new THREE.Color(palette[0]);
- const high=recipe.type==='earth'?new THREE.Color('#a4a072'):new THREE.Color(palette.at(-1));
- const isOcean=recipe.type==='ocean';
- for(let j=0;j<=grid;j++)for(let i=0;i<=grid;i++){
-  // Cubic spacing devotes most triangles to the nearby landing plain.
-  const ax=(i/grid*2-1),az=(j/grid*2-1),x=Math.sign(ax)*Math.abs(ax)**2.1*extent,z=Math.sign(az)*Math.abs(az)**2.1*extent;
-  const distance=Math.hypot(x,z),flat=smooth((distance-.42)/1.6),noise=terrainNoise(x,z,recipe.seed);
-  let h=gasSurface?noise*.07:isOcean?noise*.003:Math.max(0,noise*.14+.09)*flat;
-  h*=Math.min(1,b.radius/500);h*=1-smooth((distance/extent-.72)/.2);
-  const dir=radial.clone().multiplyScalar(b.radius).addScaledVector(right,x).addScaledVector(tangent,z).normalize();
-  const v=dir.multiplyScalar(b.radius+h).sub(portRadial.clone().multiplyScalar(b.radius));verts.push(v.x,v.y,v.z);
-  let c=base.clone().lerp(high,clamp(noise*.7+.38));
-  // Small grass/soil variation belongs in the continuous detail texture, not in
-  // per-vertex colors; high-frequency vertex colors alias into visible triangles.
-  if(gasSurface)c=new THREE.Color(palette[0]).lerp(new THREE.Color(palette.at(-1)),noise*.5+.5);
-  if(isOcean)c=new THREE.Color('#204d65').multiplyScalar(.94+.12*noise);
-  if(distance<.4)c.lerp(base,.35);
-  colors.push(c.r,c.g,c.b);uvs.push(x*.7,z*.7);
-  if(i<grid&&j<grid){const k=j*(grid+1)+i;indices.push(k,k+grid+1,k+1,k+1,k+grid+1,k+grid+2)}
- }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
- const mat=gasSurface?new THREE.MeshBasicMaterial({map:terrainDetail(recipe.seed,true),vertexColors:true,transparent:true,side:THREE.DoubleSide,depthWrite:true}):new THREE.MeshStandardMaterial({map:terrainDetail(recipe.seed),vertexColors:true,roughness:isOcean?.28:.96,metalness:isOcean?.25:0,transparent:true,side:THREE.DoubleSide,depthWrite:true});
- const mesh=new THREE.Mesh(geo,mat);mesh.userData={extent,portRelative:portRadial.clone().multiplyScalar(b.radius),softwareGrid:grid,surface:{seed:recipe.seed,type:recipe.type,radius:b.radius,extent,radial:radial.clone(),tangent:tangent.clone(),right:right.clone(),palette}};return mesh;
-}
-
 function cameraBasis(direction,up){
  const forward=direction.clone().normalize();let u=up.clone().normalize();
  if(Math.abs(forward.dot(u))>.98)u=new THREE.Vector3(0,0,1);if(Math.abs(forward.dot(u))>.98)u=new THREE.Vector3(1,0,0);
@@ -209,6 +169,7 @@ export class PlanetRenderer {
   this.scene=new THREE.Scene();this.camera=new THREE.PerspectiveCamera(47,540/960,1e-6,100000);this.camera.up.copy(UP);
   this.hemi=new THREE.HemisphereLight(0xc9e8ff,0x536361,2.0);this.scene.add(this.hemi);this.sun=new THREE.DirectionalLight(0xfff4dd,2.5);this.scene.add(this.sun);this.scene.add(new THREE.AmbientLight(0x91adcb,.35));
   this.glow=basicGlow();this.earthMap=new THREE.TextureLoader().load(earthImage);this.earthMap.colorSpace=THREE.SRGBColorSpace;this.earthMap.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+  this.jupiterMap=new THREE.TextureLoader().load(jupiterImage);this.jupiterMap.colorSpace=THREE.SRGBColorSpace;this.jupiterMap.anisotropy=this.earthMap.anisotropy;this.stellarSurfaces=new Map();
   this.ship=createShip();this.scene.add(this.ship);
   this.routeMat=new LineMaterial({color:0x47e5b4,linewidth:3.2,transparent:true,opacity:.92,depthTest:true});this.routeMat.resolution.set(this.width,this.height);
   this.contextLines=new Map();
@@ -238,17 +199,19 @@ export class PlanetRenderer {
  setRecipe(bodyId,recipe){
   const old=this.recipes.get(bodyId);this.recipes.set(bodyId,recipe);
   const p=this.planets.get(bodyId);if(!p)return;
-  const tex=texFromRecipe(recipe);if(tex&&p.body.id!=='earth'){if(p.material.uniforms.uMap.value!==this.earthMap)p.material.uniforms.uMap.value?.dispose?.();p.material.uniforms.uMap.value=tex;p.material.uniforms.uHasMap.value=1;}
+  const tex=texFromRecipe(recipe);if(tex&&!['earth','jupiter'].includes(p.body.id)){if(p.material.uniforms.uMap.value!==this.earthMap)p.material.uniforms.uMap.value?.dispose?.();p.material.uniforms.uMap.value=tex;p.material.uniforms.uHasMap.value=1;}
   p.recipe=recipe;this.updateMaterial(p);
-  // Recipe versions are frozen for a flight. Refinement may add the cached map,
-  // but never relocates the terrain or its port halfway through that flight.
-  if(old?.seed!==recipe.seed){p.terrain.geometry.dispose();p.terrain.material.dispose();p.group.remove(p.terrain);p.terrain=createTerrain(p.body,recipe,p.radial,p.tangent);p.group.add(p.terrain);}
+  // Refine the one spherical surface without replacing geometry or moving bases.
+  p.surface=surfaceDescriptor(p.body,recipe,p.radial,p.tangent);p.globe.userData.surface=p.surface;
+  this.updateMaterial(p);
  }
 
  updateMaterial(p){
   const r=p.recipe,u=p.material.uniforms,colors=r.palette||fallbackRecipe(p.body).palette;
   u.uColorA.value.set(colors[0]);u.uColorB.value.set(colors.at(-1));u.uSeed.value=(r.seed%10000)/137;
   u.uType.value=['earth','ocean'].includes(r.type)?1:r.type==='gas'?2:r.type==='ice'?3:r.type==='lava'?4:0;u.uSea.value=r.seaLevel??.48;
+  const surface=p.surface||surfaceDescriptor(p.body,r,p.radial,p.tangent),inverse=p.globe.quaternion.clone().invert();
+  u.uSurfaceEnabled.value=canLand(p.body)?1:0;u.uDetailRadius.value=surface.detailRadius;u.uPortDirection.value.copy(p.radial).applyQuaternion(inverse);u.uPortRight.value.copy(surface.right).applyQuaternion(inverse);u.uPortTangent.value.copy(p.tangent).applyQuaternion(inverse);u.uGroundA.value.set(surface.colorA);u.uGroundB.value.set(surface.colorB);
   p.cloud.material.uniforms.uCover.value=r.cloudCover??0;p.cloud.visible=(r.cloudCover??0)>.01&&!gas(p.body);
   p.atmos.visible=['earth','gas','ocean','venus','titan'].includes(r.type);p.atmos.material.uniforms.uAtmosColor.value.set(r.type==='titan'||r.type==='venus'?0xd5ad6d:0x71b8eb);
  }
@@ -262,28 +225,24 @@ export class PlanetRenderer {
   if(normal.lengthSq()<.1)normal.crossVectors(radial,new THREE.Vector3(.2,.7,1)).normalize();
   const tangent=new THREE.Vector3().crossVectors(normal,radial).normalize();
   const recipe=this.recipes.get(b.id)||fallbackRecipe(b),group=new THREE.Group();
-  const tex=b.id==='earth'?this.earthMap:texFromRecipe(recipe);
-  const material=new THREE.ShaderMaterial({vertexShader:PLANET_VERTEX,fragmentShader:PLANET_FRAGMENT,uniforms:{uMap:{value:tex||this.earthMap},uHasMap:{value:tex?1:0},uEarth:{value:b.id==='earth'?1:0},uSeed:{value:0},uType:{value:0},uSea:{value:.48},uLight:{value:new THREE.Vector3(1,1,1)},uColorA:{value:new THREE.Color()},uColorB:{value:new THREE.Color()}}});
-  const geo=new THREE.SphereGeometry(1,128,80);
-  // Bennu and similar small bodies get a non-spherical silhouette, not tiny Earths.
-  if(recipe.type==='asteroid'){
-   const a=geo.attributes.position,portDirection=new THREE.Vector3(Math.cos(43*Math.PI/180)*Math.cos(100*Math.PI/180),Math.sin(43*Math.PI/180),-Math.cos(43*Math.PI/180)*Math.sin(100*Math.PI/180));
-   for(let i=0;i<a.count;i++){const v=new THREE.Vector3().fromBufferAttribute(a,i),normal=v.clone().normalize(),blend=1-smooth((normal.dot(portDirection)-.96)/.035),d=.91+.045*Math.sin(v.x*7+recipe.seed)*Math.sin(v.z*6+v.y*4);v.multiplyScalar(1+(d-1)*blend);v.x*=1-.06*blend;v.z*=1-.17*blend;a.setXYZ(i,v.x,v.y,v.z)}geo.computeVertexNormals();
-  }
+  const tex=b.id==='earth'?this.earthMap:b.id==='jupiter'?this.jupiterMap:texFromRecipe(recipe);
+  const material=new THREE.ShaderMaterial({vertexShader:PLANET_VERTEX,fragmentShader:PLANET_FRAGMENT,uniforms:{uMap:{value:tex||this.earthMap},uHasMap:{value:tex?1:0},uEarth:{value:b.id==='earth'?1:0},uSeed:{value:0},uType:{value:0},uSea:{value:.48},uLight:{value:new THREE.Vector3(1,1,1)},uColorA:{value:new THREE.Color()},uColorB:{value:new THREE.Color()},uSurfaceEnabled:{value:canLand(b)?1:0},uRadiusKm:{value:b.radius},uDetailRadius:{value:1},uPortDirection:{value:new THREE.Vector3()},uPortRight:{value:new THREE.Vector3()},uPortTangent:{value:new THREE.Vector3()},uGroundA:{value:new THREE.Color()},uGroundB:{value:new THREE.Color()}}});
+  const portDirection=new THREE.Vector3(Math.cos(43*Math.PI/180)*Math.cos(100*Math.PI/180),Math.sin(43*Math.PI/180),-Math.cos(43*Math.PI/180)*Math.sin(100*Math.PI/180));
+  const geo=canLand(b)?createContinuousSphereGeometry(b.radius,portDirection):new THREE.SphereGeometry(1,128,80);
   const globe=new THREE.Mesh(geo,material);globe.userData.celestialBodyId=b.id;group.add(globe);
   // Rotate the map so the fixed port sits over an inland grassland longitude on
   // Earth. Globe, clouds and local terrain retain this one geographic transform.
   const latitude=43*Math.PI/180,longitude=100*Math.PI/180;
   const inland=new THREE.Vector3(Math.cos(latitude)*Math.cos(longitude),Math.sin(latitude),-Math.cos(latitude)*Math.sin(longitude));
   globe.quaternion.setFromUnitVectors(inland,radial);
+  const shapeOrientation=globe.quaternion.clone().invert().multiply(cameraBasis(tangent,radial));
+  shapeGeometry(geo,bodyShapeAxes(b),shapeOrientation);
   const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.0015,96,64),new THREE.ShaderMaterial({vertexShader:PLANET_VERTEX,fragmentShader:CLOUD_FRAGMENT,uniforms:{uSeed:{value:(recipe.seed%5000)/90},uCover:{value:recipe.cloudCover??0},uLight:{value:new THREE.Vector3()}},transparent:true,depthWrite:false}));cloud.quaternion.copy(globe.quaternion);group.add(cloud);
   const atmos=new THREE.Mesh(new THREE.SphereGeometry(1.012,96,64),new THREE.ShaderMaterial({vertexShader:PLANET_VERTEX,fragmentShader:ATMOS_FRAGMENT,uniforms:{uAtmosColor:{value:new THREE.Color(0x71b8eb)},uOpacity:{value:.7},uLight:{value:new THREE.Vector3()}},transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(atmos);
-  const terrain=createTerrain(b,recipe,radial,tangent);group.add(terrain);
-  const port=createPort(gas(b));port.quaternion.copy(cameraBasis(tangent,radial));group.add(port);
-  const p={body:b,group,globe,material,cloud,atmos,terrain,port,recipe,radial,tangent,normal,track};
-  if(b.id==='saturn'){
-   const rings=new THREE.Mesh(new THREE.RingGeometry(1.28,2.35,160,1),new THREE.MeshStandardMaterial({color:0xc9b998,transparent:true,opacity:.55,side:THREE.DoubleSide,roughness:1}));rings.rotation.x=Math.PI/2;rings.rotation.z=.23;group.add(rings);
-  }
+  const surface=surfaceDescriptor(b,recipe,radial,tangent);globe.userData.surface=surface;
+  const port=canLand(b)?createSurfaceBase(b):new THREE.Group();port.quaternion.copy(cameraBasis(tangent,radial));group.add(port);
+  const p={body:b,group,globe,material,cloud,atmos,surface,port,recipe,radial,tangent,normal,track};
+  if(b.id==='saturn'){p.rings=createSaturnRings();p.rings.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),UP.clone().applyQuaternion(globe.quaternion));group.add(p.rings);}
   this.planets.set(b.id,p);this.scene.add(group);this.updateMaterial(p);return p;
  }
 
@@ -403,19 +362,28 @@ export class PlanetRenderer {
   return pose;
  }
 
- resetView(){this.userView={yaw:0,pitch:0,zoom:1};}
- adjustView({yawDelta=0,pitchDelta=0,zoomFactor=1}={}){
+ resetView(){this.userView={yaw:0,pitch:0,zoom:1,pan:new THREE.Vector3()};this.lastViewPose=null;}
+ adjustView({yawDelta=0,pitchDelta=0,zoomFactor=1,panX=0,panY=0}={}){
   const v=this.userView;v.yaw=(v.yaw+yawDelta)%(Math.PI*2);v.pitch=clamp(v.pitch+pitchDelta,-.55,1.05);v.zoom=clamp(v.zoom*zoomFactor,.4,5);
+  if((panX||panY)&&this.lastViewPose){
+   const pose=this.lastViewPose,back=pose.cameraOffset.clone().sub(pose.target),distance=back.length();back.normalize();
+   const right=new THREE.Vector3().crossVectors(pose.up,back).normalize(),screenUp=new THREE.Vector3().crossVectors(back,right).normalize();
+   const worldPerPixel=2*distance*Math.tan((this.camera?.fov||47)*Math.PI/360)/Math.max(1,this.height);
+   v.pan.addScaledVector(right,-panX*worldPerPixel).addScaledVector(screenUp,panY*worldPerPixel);
+  }
  }
  applyUserView(pose){
-  const v=this.userView;if(!v||(!v.yaw&&!v.pitch&&v.zoom===1))return pose;
+  const v=this.userView;if(!v)return pose;
   const relative=pose.cameraOffset.clone().sub(pose.target),up=pose.up.clone().normalize();
   relative.applyAxisAngle(up,v.yaw);const side=new THREE.Vector3().crossVectors(up,relative).normalize();
   relative.applyAxisAngle(side,v.pitch).multiplyScalar(v.zoom);pose.cameraOffset=pose.target.clone().add(relative);pose.dist*=v.zoom;
+  // Pan is a world-space observation centre. Zoom changes only distance to it.
+  if(v.pan){pose.target.add(v.pan);pose.cameraOffset.add(v.pan);}
   if(pose.body&&pose.radial){
    const origin=pose.radial.clone().multiplyScalar(pose.body.radius+(pose.height||0)),absolute=origin.clone().add(pose.cameraOffset),minimum=pose.body.radius+.006;
    if(absolute.length()<minimum)pose.cameraOffset.copy(absolute.normalize().multiplyScalar(minimum).sub(origin));
   }
+  this.lastViewPose={cameraOffset:pose.cameraOffset.clone(),target:pose.target.clone(),up:pose.up.clone()};
   return pose;
  }
 
@@ -428,6 +396,15 @@ export class PlanetRenderer {
  marker(id,color=0xffd9a1){
   if(this.markers.has(id))return this.markers.get(id);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glow,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));this.markers.set(id,s);this.scene.add(s);return s;
+ }
+
+ stellarSurface(system){
+  if(this.stellarSurfaces.has(system.id))return this.stellarSurfaces.get(system.id);
+  const warm=system.id==='proxima',material=new THREE.ShaderMaterial({vertexShader:PLANET_VERTEX,fragmentShader:PLANET_FRAGMENT,uniforms:{
+   uMap:{value:this.earthMap},uHasMap:{value:0},uEarth:{value:0},uSeed:{value:(hash(system.id)%10000)/137},uType:{value:5},uSea:{value:0},uLight:{value:new THREE.Vector3(0,1,0)},uColorA:{value:new THREE.Color(warm?'#ec7847':'#f1cf80')},uColorB:{value:new THREE.Color(warm?'#ffcf8e':'#fff5ce')},
+   uSurfaceEnabled:{value:0},uRadiusKm:{value:system.radius},uDetailRadius:{value:1},uPortDirection:{value:new THREE.Vector3()},uPortRight:{value:new THREE.Vector3()},uPortTangent:{value:new THREE.Vector3()},uGroundA:{value:new THREE.Color()},uGroundB:{value:new THREE.Color()}
+  }});
+  const sphere=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),material);sphere.userData.celestialBodyId='star-'+system.id;this.stellarSurfaces.set(system.id,sphere);this.scene.add(sphere);return sphere;
  }
 
  projected(v){const p=v.clone().project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height,visible:isPointInFrontOfCamera(v,this.camera.matrixWorldInverse,this.camera.near)&&p.z>-1&&p.z<1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2};}
@@ -457,7 +434,7 @@ export class PlanetRenderer {
   this.scale=scale;this.pose=pose;this.current=n;
   this.camera.position.copy(pose.cameraOffset).multiplyScalar(1/scale);this.camera.up.copy(pose.up).normalize();this.camera.lookAt(pose.target.clone().multiplyScalar(1/scale));this.camera.near=1e-6;this.camera.far=1e14;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
   this.stars.position.copy(this.camera.position);this.stars.visible=true;
-  for(const p of this.planets.values())p.group.visible=false;for(const marker of this.markers.values())marker.visible=false;for(const line of this.contextLines.values())line.visible=false;this.gate.visible=false;
+  for(const p of this.planets.values())p.group.visible=false;for(const marker of this.markers.values())marker.visible=false;for(const star of this.stellarSurfaces.values())star.visible=false;for(const line of this.contextLines.values())line.visible=false;this.gate.visible=false;
   const local=n.local&&!overview || (overview&&m.same);
   const stageBody=s.kind==='near'?s.body:null;
   let sky=new THREE.Color(0x030b16),surfaceLight=new THREE.Vector3(.3,.7,1).normalize(),atmosphere=0;
@@ -486,9 +463,12 @@ export class PlanetRenderer {
    const cameraDistance=star.position.distanceTo(this.camera.position),physicalSize=system.radius/scale*8;
    star.scale.setScalar(Math.max(physicalSize,cameraDistance*.022));
    star.userData.symbol='star';star.userData.symbolColor=system.id==='proxima'?'#ffb296':'#ffe1a7';star.userData.physicalRadius=system.radius/scale;
-   star.userData.celestialBodyId=null;
+   star.userData.celestialBodyId='star-'+system.id;
+   const angularRadius=(system.radius/scale)/Math.max(cameraDistance,1e-9)*this.height/(2*Math.tan(this.camera.fov*Math.PI/360));
+   star.userData.surfaceDisk=angularRadius>2;star.material.opacity=star.userData.surfaceDisk?.22:1;
+   if(star.userData.surfaceDisk){const surface=this.stellarSurface(system);surface.visible=true;surface.position.copy(star.position);surface.scale.setScalar(system.radius/scale);}
    const q=this.projected(star.position);const isContext=currentSystem?.id===system.id||system.id===m.A.id||system.id===m.B.id;
-   if(q.visible&&isContext&&atmosphere<.6)labels.push({...q,id:system.id,text:system.id==='sol'?'太阳':displaySystemName(system).replace('恒星系',''),color:'#ffe3bd',priority:4,occlusionPosition:star.position.clone(),celestialBodyId:null});
+   if(q.visible&&isContext&&atmosphere<.6)labels.push({...q,id:system.id,text:system.id==='sol'?'太阳':displaySystemName(system).replace('恒星系',''),color:'#ffe3bd',priority:4,occlusionPosition:star.position.clone(),celestialBodyId:star.userData.celestialBodyId});
    if(navFade<.002||(host.length()/scale>450&&currentSystem?.id!==system.id))continue;
    for(const b of CAT.bodies.filter(b=>b.system===system.id)){
     const center=b===stageBody&&n.relativePosition?vv(n.relativePosition).negate():host.clone().add(vv(pos(b)));
@@ -502,9 +482,8 @@ export class PlanetRenderer {
      p.material.uniforms.uLight.value.copy(illumination);p.cloud.material.uniforms.uLight.value.copy(illumination);p.atmos.material.uniforms.uLight.value.copy(illumination);
      const h=b===stageBody?(n.heightKm??pose.height):Infinity;
      const groundFade=1-smooth((h-6)/Math.max(14,b.radius*.006));
-     p.terrain.visible=groundFade>.001&&!overview;p.terrain.material.opacity=groundFade;p.terrain.position.copy(p.terrain.userData.portRelative).multiplyScalar(1/scale);p.terrain.scale.setScalar(1/scale);
-     p.port.visible=groundFade>.001&&!overview;p.port.position.copy(p.radial).multiplyScalar((b.radius+.001)/scale);p.port.scale.setScalar(1/scale);
-     const rings=p.group.children.find(x=>x.geometry?.type==='RingGeometry');if(rings)rings.scale.setScalar(b.radius/scale);
+     p.port.visible=canLand(b)&&groundFade>.001&&!overview;p.port.position.copy(p.radial).multiplyScalar((b.radius+BASE_ORIGIN_OFFSET_KM)/scale);p.port.scale.setScalar(1/scale);
+     if(p.rings){p.rings.scale.setScalar(b.radius/scale);p.rings.material.uniforms.uLight.value.copy(illumination);}
      p.cloud.visible=(p.recipe.cloudCover??0)>.01&&!gas(b)&&(b!==stageBody||h>7);
      p.atmos.visible=['earth','gas','ocean','venus','titan'].includes(p.recipe.type)&&(b!==stageBody||h>10);
     }
@@ -558,7 +537,7 @@ export class PlanetRenderer {
   const radial=stageBody?vv(n.relativePosition).normalize():pose.up.clone();let forward=vv(n.dir).normalize();
   // Zero speed on the first flight frame is an acceleration boundary, not a
   // second parking command. Keep prepared lift bays open through that frame.
-  const parked=!!options.preflight||!!options.arrived;
+  const landedBody=stageBody&&canLand(stageBody),parked=landedBody&&(!!options.preflight||!!options.arrived),orbitHold=!!stageBody&&!landedBody&&(!!options.preflight||!!options.arrived);
   let vtol=false,nozzleTilt=0,ascentFraction=1;
   if(stageBody){
    const p=this.ensurePlanet(stageBody,s.arr?m.arrivalTrack:m.departureTrack),height=n.heightKm??pose.height;
@@ -582,8 +561,8 @@ export class PlanetRenderer {
   // height from the actual deployed feet, rather than floating the whole hull.
   const groundClearance=this.ship.userData.geometryMetrics?.landedClearanceUnits??this.ship.userData.groundClearanceUnits??.5445;
   if(stageBody)this.ship.position.addScaledVector(radial,(.015+actualModelScale*groundClearance)/scale);
-  const coasting=s.kind==='near'&&(s.arr?s.phaseIndex===2:s.phaseIndex===1);
-  const actuation=shipActuation({ascentFraction,near:!!stageBody,arriving:!!s.arr,parked,coasting,jump:s.kind==='jump',prepareLift:options.prepareLift||0,landingStow:options.landingStow??1,arrived:!!options.arrived,altitudeKm:n.heightKm??100,wallTime:options.wallTime||0});
+  const coasting=orbitHold||(s.kind==='near'&&(s.arr?s.phaseIndex===2:s.phaseIndex===1));
+  const actuation=shipActuation({ascentFraction,near:!!landedBody,arriving:!!s.arr,parked,coasting,jump:s.kind==='jump',prepareLift:options.prepareLift||0,landingStow:options.landingStow??1,arrived:!!options.arrived&&!!landedBody,altitudeKm:n.heightKm??100,wallTime:options.wallTime||0});
   actuateShip(this.ship,actuation);nozzleTilt=actuation.tilt;vtol=actuation.liftThrust>.01;
   this.ship.visible=!overview;
 

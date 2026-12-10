@@ -1,0 +1,36 @@
+{
+  "retrieved_utc": "2026-12-10T18:27:52.351077+00:00",
+  "planet_query": "select pl_name,hostname,pl_letter,hd_name,hip_name,gaia_dr2_id,gaia_dr3_id,ra,dec,sy_dist,sy_pnum,sy_snum,pl_orbper,pl_orbsmax,pl_orbeccen,pl_orbincl,pl_rade,pl_bmasse,pl_bmassprov,pl_rade_reflink,pl_bmasse_reflink,pl_orbsmax_reflink,pl_orbper_reflink,st_rad,st_mass,st_teff,st_spectype,pl_eqt,pl_insol,discoverymethod,disc_year from pscomppars where hostname in ('51 Peg','HD 112300','HD 62509','HD 6860','alf Ari','alf Tau','bet Cnc','bet UMi','eps Eri','eps Tau','gam Cep','gam Lib','gam1 Leo','iot Dra','mu Leo','omi UMa') order by hostname,pl_name",
+  "planet_query_url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name%2Chostname%2Cpl_letter%2Chd_name%2Chip_name%2Cgaia_dr2_id%2Cgaia_dr3_id%2Cra%2Cdec%2Csy_dist%2Csy_pnum%2Csy_snum%2Cpl_orbper%2Cpl_orbsmax%2Cpl_orbeccen%2Cpl_orbincl%2Cpl_rade%2Cpl_bmasse%2Cpl_bmassprov%2Cpl_rade_reflink%2Cpl_bmasse_reflink%2Cpl_orbsmax_reflink%2Cpl_orbper_reflink%2Cst_rad%2Cst_mass%2Cst_teff%2Cst_spectype%2Cpl_eqt%2Cpl_insol%2Cdiscoverymethod%2Cdisc_year+from+pscomppars+where+hostname+in+%28%2751+Peg%27%2C%27HD+112300%27%2C%27HD+62509%27%2C%27HD+6860%27%2C%27alf+Ari%27%2C%27alf+Tau%27%2C%27bet+Cnc%27%2C%27bet+UMi%27%2C%27eps+Eri%27%2C%27eps+Tau%27%2C%27gam+Cep%27%2C%27gam+Lib%27%2C%27gam1+Leo%27%2C%27iot+Dra%27%2C%27mu+Leo%27%2C%27omi+UMa%27%29+order+by+hostname%2Cpl_name&format=json",
+  "planet_file_sha256": "20c83f5f9ccefb84e03887444e657e648f9b71462fdaa149713f4e349b915938",
+  "rows": 18,
+  "negative_query": "select pl_name,hostname,hd_name,hip_name from pscomppars where hip_name='HIP 19849' or hd_name='HD 26965' or hip_name='HIP 49669' or hd_name='HD 87901' or hip_name='HIP 91262' or hd_name='HD 172167' or hip_name='HIP 113368' or hd_name='HD 216956'",
+  "negative_query_url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name%2Chostname%2Chd_name%2Chip_name+from+pscomppars+where+hip_name%3D%27HIP+19849%27+or+hd_name%3D%27HD+26965%27+or+hip_name%3D%27HIP+49669%27+or+hd_name%3D%27HD+87901%27+or+hip_name%3D%27HIP+91262%27+or+hd_name%3D%27HD+172167%27+or+hip_name%3D%27HIP+113368%27+or+hd_name%3D%27HD+216956%27&format=json",
+  "negative_rows": [],
+  "negative_candidate_names": [
+    {
+      "proper": "Keid",
+      "chinese_name": "九州殊口增十一",
+      "hip": "19849",
+      "hd": "26965"
+    },
+    {
+      "proper": "Regulus",
+      "chinese_name": "轩辕十四",
+      "hip": "49669",
+      "hd": "87901"
+    },
+    {
+      "proper": "Vega",
+      "chinese_name": "织女星",
+      "hip": "91262",
+      "hd": "172167"
+    },
+    {
+      "proper": "Fomalhaut",
+      "chinese_name": "北落师门",
+      "hip": "113368",
+      "hd": "216956"
+    }
+  ]
+}

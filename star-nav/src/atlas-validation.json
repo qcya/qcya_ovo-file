@@ -35,7 +35,9 @@
     },
     {
       "rightDragRotates": true,
-      "leftDragPans": true
+      "downDragRaisesCamera": true,
+      "middleDragPans": true,
+      "leftDragDoesNotPan": true
     }
   ],
   "precision": [
@@ -117,8 +119,8 @@
   "categories": {
     "planet": 8,
     "dwarf": 5,
-    "moon": 21,
-    "asteroid": 6,
+    "moon": 169,
+    "asteroid": 626,
     "exoplanet": 0,
     "fictional": 0,
     "defaultVisible": [
@@ -142,7 +144,7 @@
   "catalog": {
     "hygStars": 2488,
     "galaxies": 109,
-    "navigationBodies": 60,
+    "navigationBodies": 846,
     "chineseNameAliases": 281
   },
   "viewport": [

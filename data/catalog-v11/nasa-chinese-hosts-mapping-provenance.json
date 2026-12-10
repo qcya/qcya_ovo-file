@@ -1,0 +1,1157 @@
+{
+  "schemaVersion": 1,
+  "retrievedUtc": "2026-12-10T18:27:52.351077+00:00",
+  "summary": {
+    "hostCount": 16,
+    "planetCount": 18,
+    "allHostPlanetsIncludedAtSnapshot": true,
+    "maxDistanceLightYears": 290.4331219632744,
+    "allRadiiCalculated": true,
+    "missingRequiredParameters": []
+  },
+  "sources": {
+    "planetRows": {
+      "publisher": "NASA Exoplanet Archive, Caltech/IPAC",
+      "table": "pscomppars",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name%2Chostname%2Cpl_letter%2Chd_name%2Chip_name%2Cgaia_dr2_id%2Cgaia_dr3_id%2Cra%2Cdec%2Csy_dist%2Csy_pnum%2Csy_snum%2Cpl_orbper%2Cpl_orbsmax%2Cpl_orbeccen%2Cpl_orbincl%2Cpl_rade%2Cpl_bmasse%2Cpl_bmassprov%2Cpl_rade_reflink%2Cpl_bmasse_reflink%2Cpl_orbsmax_reflink%2Cpl_orbper_reflink%2Cst_rad%2Cst_mass%2Cst_teff%2Cst_spectype%2Cpl_eqt%2Cpl_insol%2Cdiscoverymethod%2Cdisc_year+from+pscomppars+where+hostname+in+%28%2751+Peg%27%2C%27HD+112300%27%2C%27HD+62509%27%2C%27HD+6860%27%2C%27alf+Ari%27%2C%27alf+Tau%27%2C%27bet+Cnc%27%2C%27bet+UMi%27%2C%27eps+Eri%27%2C%27eps+Tau%27%2C%27gam+Cep%27%2C%27gam+Lib%27%2C%27gam1+Leo%27%2C%27iot+Dra%27%2C%27mu+Leo%27%2C%27omi+UMa%27%29+order+by+hostname%2Cpl_name&format=json",
+      "file": "nasa-chinese-hosts-planets.json",
+      "sha256": "20c83f5f9ccefb84e03887444e657e648f9b71462fdaa149713f4e349b915938",
+      "documentation": "https://exoplanetarchive.ipac.caltech.edu/docs/API_PS_columns.html",
+      "tapDocumentation": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+      "calculatedValueDocumentation": "https://exoplanetarchive.ipac.caltech.edu/docs/pscp_calc.html"
+    },
+    "hygCrosswalk": {
+      "publisher": "HYG Database",
+      "version": "4.1",
+      "url": "https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv",
+      "file": "nasa-chinese-hosts-hyg-crosswalk.json",
+      "license": "CC BY-SA 4.0",
+      "documentation": "https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md"
+    },
+    "officialAliases": {
+      "documentation": "https://exoplanetarchive.ipac.caltech.edu/docs/sysaliases.html",
+      "file": "nasa-chinese-hosts-aliaslookup.json"
+    }
+  },
+  "units": {
+    "ra": "degrees",
+    "dec": "degrees",
+    "sy_dist": "parsecs",
+    "pl_orbper": "days",
+    "pl_orbsmax": "AU",
+    "pl_rade": "Earth radii",
+    "pl_bmasse": "Earth masses",
+    "pl_orbincl": "degrees",
+    "pl_eqt": "K",
+    "st_rad": "Solar radii",
+    "st_mass": "Solar masses",
+    "st_teff": "K"
+  },
+  "limitations": [
+    "This is a dated archive snapshot, not a claim that no additional objects will ever be found.",
+    "PSCompPars combines best available parameters from potentially different references; raw per-parameter reference fields are preserved.",
+    "All 18 radii are archive calculated values, not direct measurements. Do not treat those radii or mass classifications as evidence of a confirmed solid surface.",
+    "Msini denotes a minimum mass. Objects remain in the archive confirmed-planet snapshot even when mass estimates exceed commonly used giant-planet thresholds; do not silently reclassify them from a single mass field.",
+    "Chinese host names use existing project atlas-names mappings except the explicitly requested 天苑四 and 飞马座51. Astronomical aliases are not new fictional host stars.",
+    "Proper-name alias queries failed for Minelauva, Mirach, Tarf and Zubenelhakrabi; canonical hostname queries succeeded and exact HIP/HD matching establishes identity."
+  ],
+  "negativeCandidates": {
+    "queryUrl": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name%2Chostname%2Chd_name%2Chip_name+from+pscomppars+where+hip_name%3D%27HIP+19849%27+or+hd_name%3D%27HD+26965%27+or+hip_name%3D%27HIP+49669%27+or+hd_name%3D%27HD+87901%27+or+hip_name%3D%27HIP+91262%27+or+hd_name%3D%27HD+172167%27+or+hip_name%3D%27HIP+113368%27+or+hd_name%3D%27HD+216956%27&format=json",
+    "returnedRows": [],
+    "candidates": [
+      {
+        "proper": "Keid",
+        "chinese_name": "九州殊口增十一",
+        "hip": "19849",
+        "hd": "26965"
+      },
+      {
+        "proper": "Regulus",
+        "chinese_name": "轩辕十四",
+        "hip": "49669",
+        "hd": "87901"
+      },
+      {
+        "proper": "Vega",
+        "chinese_name": "织女星",
+        "hip": "91262",
+        "hd": "172167"
+      },
+      {
+        "proper": "Fomalhaut",
+        "chinese_name": "北落师门",
+        "hip": "113368",
+        "hd": "216956"
+      }
+    ],
+    "meaning": "No pscomppars confirmed-planet rows for these HIP/HD identifiers at retrieval; do not generate planets for them."
+  },
+  "hosts": [
+    {
+      "archiveName": "51 Peg",
+      "name": "飞马座51",
+      "properName": "Helvetios",
+      "hygId": 112997,
+      "hip": 113357,
+      "hd": 217014,
+      "hygSpectrum": "G5V",
+      "hygCoordinates": {
+        "ra_hours": 22.95777,
+        "dec_degrees": 20.768832,
+        "distance_pc": 15.6079
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 344.3675399,
+        "dec_degrees": 20.7690958,
+        "distance_pc": 15.4614
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 113357"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 217014"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Helvetios",
+        "requested_name": "Helvetios",
+        "resolved_name": "51 Peg",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "Gaia DR3 2835207319109249920",
+        "Gaia DR2 2835207319109249920",
+        "TIC 139298196",
+        "51 Peg",
+        "GJ 882",
+        "HR 8729",
+        "HD 217014",
+        "Helvetios",
+        "BD+19 5036",
+        "HIP 113357",
+        "SAO 90896",
+        "IRAS 22550+2030",
+        "TYC 1717-02193-1",
+        "2MASS J22572795+2046077",
+        "WISE J225728.12+204608.6"
+      ],
+      "chineseNameSource": "https://www-ws.gov.taipei/001/Upload/439/ebook/ebook_2716151/pdf/full.pdf",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "51 Peg b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Mass",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "HD 112300",
+      "name": "东次相",
+      "properName": "Minelauva",
+      "hygId": 62890,
+      "hip": 63090,
+      "hd": 112300,
+      "hygSpectrum": "M3III",
+      "hygCoordinates": {
+        "ra_hours": 12.926725,
+        "dec_degrees": 3.39747,
+        "distance_pc": 60.8273
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 193.8988441,
+        "dec_degrees": 3.3972376,
+        "distance_pc": 62.07324
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 63090"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 112300"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=HD+112300",
+        "requested_name": "HD 112300",
+        "resolved_name": "HD 112300",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "System Not Found"
+      },
+      "aliases": [
+        "Gaia DR3 3704342295607157120",
+        "HD 112300",
+        "TIC 411188061",
+        "2MASS J12553619+0323507",
+        "Gaia DR2 3704342295605242112",
+        "HIP 63090",
+        "TYC 0294-01032-1"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "HD 112300 b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "HD 62509",
+      "name": "北河三",
+      "properName": "Pollux",
+      "hygId": 37718,
+      "hip": 37826,
+      "hd": 62509,
+      "hygSpectrum": "K0IIIvar",
+      "hygCoordinates": {
+        "ra_hours": 7.755277,
+        "dec_degrees": 28.026199,
+        "distance_pc": 10.3584
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 116.328824,
+        "dec_degrees": 28.026127,
+        "distance_pc": 10.34
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 37826"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 62509"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Pollux",
+        "requested_name": "Pollux",
+        "resolved_name": "HD 62509",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "TIC 423088367",
+        "78 Gem",
+        "Pollux",
+        "GJ 286",
+        "HR 2990",
+        "bet Gem",
+        "LHS 1945",
+        "HD 62509",
+        "BD+28 1463",
+        "HIP 37826",
+        "SAO 79666",
+        "IRAS 07422+2808",
+        "WDS J07453+2802 A",
+        "2MASS J07451891+2801340",
+        "WISE J074518.48+280133.8"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "HD 62509 b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "HD 6860",
+      "name": "奎宿九",
+      "properName": "Mirach",
+      "hygId": 5436,
+      "hip": 5447,
+      "hd": 6860,
+      "hygSpectrum": "M0IIIvar",
+      "hygCoordinates": {
+        "ra_hours": 1.162194,
+        "dec_degrees": 35.620558,
+        "distance_pc": 60.5327
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 17.432979,
+        "dec_degrees": 35.620499,
+        "distance_pc": 61.12469
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 5447"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 6860"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=HD+6860",
+        "requested_name": "HD 6860",
+        "resolved_name": "HD 6860",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "System Not Found"
+      },
+      "aliases": [
+        "HD 6860",
+        "TIC 174500619",
+        "2MASS J01094391+3537137",
+        "HIP 5447",
+        "TYC 2286-01329-1",
+        "WISE J010944.08+353712.7"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "HD 6860 b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "alf Ari",
+      "name": "娄宿三",
+      "properName": "Hamal",
+      "hygId": 9861,
+      "hip": 9884,
+      "hd": 12929,
+      "hygSpectrum": "K2III",
+      "hygCoordinates": {
+        "ra_hours": 2.119555,
+        "dec_degrees": 23.462423,
+        "distance_pc": 20.1776
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 31.793286,
+        "dec_degrees": 23.462421,
+        "distance_pc": 20.21019
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 9884"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 12929"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Hamal",
+        "requested_name": "Hamal",
+        "resolved_name": "alf Ari",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "TIC 306349516",
+        "Hamal",
+        "13 Ari",
+        "GJ 9072",
+        "HR 617",
+        "alf Ari",
+        "GJ 84.3",
+        "HD 12929",
+        "BD+22 306",
+        "HIP 9884",
+        "SAO 75151",
+        "IRAS 02043+2313",
+        "TYC 1758-02416-1",
+        "2MASS J02071038+2327447",
+        "WISE J020710.54+232742.8"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "alf Ari b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "alf Tau",
+      "name": "毕宿五",
+      "properName": "Aldebaran",
+      "hygId": 21368,
+      "hip": 21421,
+      "hd": 29139,
+      "hygSpectrum": "K5III",
+      "hygCoordinates": {
+        "ra_hours": 4.598677,
+        "dec_degrees": 16.509301,
+        "distance_pc": 20.4332
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 68.980174,
+        "dec_degrees": 16.509201,
+        "distance_pc": 20.4332
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 21421"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 29139"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Aldebaran",
+        "requested_name": "Aldebaran",
+        "resolved_name": "alf Tau",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "TIC 245873777",
+        "87 Tau",
+        "HR 1457",
+        "alf Tau",
+        "Aldebaran",
+        "GJ 9159 A",
+        "HD 29139",
+        "alf Tau A",
+        "BD+16 629",
+        "HIP 21421",
+        "SAO 94027",
+        "Aldebaran A",
+        "GJ 171.1 A",
+        "IRAS 04330+1624",
+        "WDS J04359+1631 A",
+        "2MASS J04355524+1630331",
+        "WISE J043555.27+163031.2"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "alf Tau b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "bet Cnc",
+      "name": "柳宿增十",
+      "properName": "Tarf",
+      "hygId": 40411,
+      "hip": 40526,
+      "hd": 69267,
+      "hygSpectrum": "K4III",
+      "hygCoordinates": {
+        "ra_hours": 8.275256,
+        "dec_degrees": 9.185545,
+        "distance_pc": 93.0233
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 124.1286379,
+        "dec_degrees": 9.1853306,
+        "distance_pc": 89.0472
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 40526"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 69267"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=bet+Cnc",
+        "requested_name": "bet Cnc",
+        "resolved_name": "bet Cnc",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "System Not Found"
+      },
+      "aliases": [
+        "Gaia DR3 3098404220680931968",
+        "Gaia DR2 3098404220677760512",
+        "TIC 458582777",
+        "17 Cnc",
+        "HR 3249",
+        "bet Cnc",
+        "HD 69267",
+        "bet Cnc A",
+        "BD+09 1917",
+        "HIP 40526",
+        "SAO 116569",
+        "IRAS 08138+0920",
+        "TYC 0794-01622-1",
+        "WDS J08165+0911 A",
+        "2MASS J08163090+0911080",
+        "WISE J081630.88+091107.5"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "bet Cnc b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "bet UMi",
+      "name": "帝",
+      "properName": "Kochab",
+      "hygId": 72380,
+      "hip": 72607,
+      "hd": 131873,
+      "hygSpectrum": "K4IIIvar",
+      "hygCoordinates": {
+        "ra_hours": 14.845105,
+        "dec_degrees": 74.155505,
+        "distance_pc": 40.1445
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 222.676495,
+        "dec_degrees": 74.155548,
+        "distance_pc": 38.77472
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 72607"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 131873"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Kochab",
+        "requested_name": "Kochab",
+        "resolved_name": "bet UMi",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "TIC 229540730",
+        "7 UMi",
+        "Kochab",
+        "HR 5563",
+        "bet UMi",
+        "HD 131873",
+        "BD+74 595",
+        "HIP 72607",
+        "SAO 8102",
+        "IRAS 14508+7421",
+        "TYC 4416-01799-1",
+        "WDS J14507+7409 A",
+        "2MASS J14504235+7409199",
+        "WISE J145042.31+740919.4"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "bet UMi b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "eps Eri",
+      "name": "天苑四",
+      "properName": "Ran",
+      "hygId": 16496,
+      "hip": 16537,
+      "hd": 22049,
+      "hygSpectrum": "K2V",
+      "hygCoordinates": {
+        "ra_hours": 3.548848,
+        "dec_degrees": -9.458262,
+        "distance_pc": 3.2161
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 53.2284306,
+        "dec_degrees": -9.4581715,
+        "distance_pc": 3.2026
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 16537"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 22049"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Ran",
+        "requested_name": "Ran",
+        "resolved_name": "eps Eri",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "Gaia DR3 5164707970261890560",
+        "TIC 118572803",
+        "Gaia DR2 5164707970261630080",
+        "Ran",
+        "18 Eri",
+        "GJ 144",
+        "HR 1084",
+        "eps Eri",
+        "LHS 1557",
+        "HD 22049",
+        "BD-09 697",
+        "HIP 16537",
+        "SAO 130564",
+        "SD-09 697",
+        "IRAS 03305-0937",
+        "TYC 5296-01533-1",
+        "WDS J03329-0927 A",
+        "2MASS J03325591-0927298",
+        "WISE J033255.17-092729.3"
+      ],
+      "chineseNameSource": "https://hkas.org.hk/astro-news/507/",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "eps Eri b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Mass",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "eps Tau",
+      "name": "毕宿一",
+      "properName": "Ain",
+      "hygId": 20837,
+      "hip": 20889,
+      "hd": 28305,
+      "hygSpectrum": "K0III",
+      "hygCoordinates": {
+        "ra_hours": 4.476943,
+        "dec_degrees": 19.180431,
+        "distance_pc": 44.964
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 67.1546573,
+        "dec_degrees": 19.1802782,
+        "distance_pc": 47.52852
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 20889"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 28305"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Ain",
+        "requested_name": "Ain",
+        "resolved_name": "eps Tau",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "Gaia DR3 48026706558487040",
+        "TIC 17554529",
+        "Gaia DR2 48026706557926528",
+        "Ain",
+        "74 Tau",
+        "HR 1409",
+        "eps Tau",
+        "HD 28305",
+        "BD+18 640",
+        "HIP 20889",
+        "SAO 93954",
+        "LP 18-640",
+        "EPIC 210754593",
+        "IRAS 04256+1904",
+        "TYC 1273-01104-1",
+        "WDS J04286+1911 A",
+        "2MASS J04283697+1910494"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "eps Tau b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "gam Cep",
+      "name": "少卫增八",
+      "properName": "Errai",
+      "hygId": 116361,
+      "hip": 116727,
+      "hd": 222404,
+      "hygSpectrum": "K1IV",
+      "hygCoordinates": {
+        "ra_hours": 23.65582,
+        "dec_degrees": 77.632276,
+        "distance_pc": 14.1024
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 354.8358233,
+        "dec_degrees": 77.6331009,
+        "distance_pc": 14.1024
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 116727"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 222404"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Errai",
+        "requested_name": "Errai",
+        "resolved_name": "gam Cep",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "gam Cep A",
+        "Gaia DR3 2281778105594488192",
+        "TIC 367912480",
+        "Gaia DR2 2281778105591104768",
+        "Errai",
+        "35 Cep",
+        "GJ 903",
+        "HR 8974",
+        "gam Cep",
+        "HD 222404",
+        "BD+76 928",
+        "HIP 116727",
+        "SAO 10818",
+        "gam Cep Aa",
+        "IRAS 23372+7721",
+        "TYC 4606-03584-1",
+        "2MASS J23392083+7737563",
+        "WISE J233920.65+773758.2"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "gam Cep b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Mass",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "gam Lib",
+      "name": "氐宿三",
+      "properName": "Zubenelhakrabi",
+      "hygId": 76100,
+      "hip": 76333,
+      "hd": 138905,
+      "hygSpectrum": "K0III",
+      "hygCoordinates": {
+        "ra_hours": 15.592105,
+        "dec_degrees": -14.789537,
+        "distance_pc": 50.025
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 233.8818636,
+        "dec_degrees": -14.789502,
+        "distance_pc": 47.4017
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 76333"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 138905"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=gam+Lib",
+        "requested_name": "gam Lib",
+        "resolved_name": "gam Lib",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "System Not Found"
+      },
+      "aliases": [
+        "WISE J153531.63-144722.3",
+        "Gaia DR3 6265374394490973184",
+        "Gaia DR2 6265374394490149248",
+        "TIC 386935627",
+        "38 Lib",
+        "GJ 3912",
+        "HR 5787",
+        "gam Lib",
+        "HD 138905",
+        "BD-14 4237",
+        "HIP 76333",
+        "SAO 159370",
+        "SD-14 4237",
+        "TYC 5608-01381-1",
+        "IRAS 15327-1437 A",
+        "WDS J15355-1447 A",
+        "2MASS J15353157-1447222"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 2,
+      "includedPlanetCount": 2,
+      "planets": [
+        {
+          "archiveName": "gam Lib b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        },
+        {
+          "archiveName": "gam Lib c",
+          "letter": "c",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "gam1 Leo",
+      "name": "轩辕十二",
+      "properName": "Algieba",
+      "hygId": 50440,
+      "hip": 50583,
+      "hd": 89484,
+      "hygSpectrum": "K0III",
+      "hygCoordinates": {
+        "ra_hours": 10.332873,
+        "dec_degrees": 19.841489,
+        "distance_pc": 39.8883
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 154.993208,
+        "dec_degrees": 19.841389,
+        "distance_pc": 39.8883
+      },
+      "crossmatch": [
+        {
+          "field": "hd_name",
+          "value": "HD 89484"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Algieba",
+        "requested_name": "Algieba",
+        "resolved_name": "gam1 Leo",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "TIC 95431294",
+        "Algieba",
+        "HR 4057",
+        "41 Leo A",
+        "HD 89484",
+        "gam1 Leo",
+        "gam Leo A",
+        "SAO 81298",
+        "BD+20 2467 A",
+        "HIP 50583 A",
+        "IRAS 10172+2005 A",
+        "WDS J10200+1950 A",
+        "WISE J101958.63+195027.3",
+        "2MASS J10195836+1950290 A"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "gam1 Leo b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "iot Dra",
+      "name": "左枢",
+      "properName": "Edasich",
+      "hygId": 75229,
+      "hip": 75458,
+      "hd": 137759,
+      "hygSpectrum": "K2III",
+      "hygCoordinates": {
+        "ra_hours": 15.415494,
+        "dec_degrees": 58.966065,
+        "distance_pc": 31.027
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 231.2323227,
+        "dec_degrees": 58.9661403,
+        "distance_pc": 31.32832
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 75458"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 137759"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Edasich",
+        "requested_name": "Edasich",
+        "resolved_name": "iot Dra",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "Gaia DR3 1614731957531452544",
+        "TIC 165722603",
+        "Gaia DR2 1614731957530945280",
+        "12 Dra",
+        "Edasich",
+        "HR 5744",
+        "iot Dra",
+        "HD 137759",
+        "BD+59 1654",
+        "HIP 75458",
+        "SAO 29520",
+        "IRAS 15238+5908",
+        "TYC 3875-01620-1",
+        "WDS J15249+5858 A",
+        "2MASS J15245578+5857577",
+        "WISE J152455.80+585758.1"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 2,
+      "includedPlanetCount": 2,
+      "planets": [
+        {
+          "archiveName": "iot Dra b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        },
+        {
+          "archiveName": "iot Dra c",
+          "letter": "c",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "mu Leo",
+      "name": "轩辕十",
+      "properName": "Rasalas",
+      "hygId": 48318,
+      "hip": 48455,
+      "hd": 85503,
+      "hygSpectrum": "K0III",
+      "hygCoordinates": {
+        "ra_hours": 9.879398,
+        "dec_degrees": 26.006951,
+        "distance_pc": 38.0518
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 148.1898673,
+        "dec_degrees": 26.0067142,
+        "distance_pc": 32.6081
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 48455"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 85503"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Rasalas",
+        "requested_name": "Rasalas",
+        "resolved_name": "mu Leo",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "Gaia DR3 643819484617141504",
+        "TIC 82204610",
+        "Gaia DR2 643819484616249984",
+        "24 Leo",
+        "mu Leo",
+        "HR 3905",
+        "Rasalas",
+        "HD 85503",
+        "BD+26 2019",
+        "HIP 48455",
+        "SAO 81064",
+        "IRAS 09499+2614",
+        "TYC 1964-01473-1",
+        "2MASS J09524585+2600248",
+        "WISE J095245.65+260024.6"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "mu Leo b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    },
+    {
+      "archiveName": "omi UMa",
+      "name": "内阶一",
+      "properName": "Muscida",
+      "hygId": 41586,
+      "hip": 41704,
+      "hd": 71369,
+      "hygSpectrum": "G4II-III",
+      "hygCoordinates": {
+        "ra_hours": 8.504431,
+        "dec_degrees": 60.718169,
+        "distance_pc": 54.9149
+      },
+      "archiveCoordinates": {
+        "ra_degrees": 127.5649503,
+        "dec_degrees": 60.7177048,
+        "distance_pc": 54.9149
+      },
+      "crossmatch": [
+        {
+          "field": "hip_name",
+          "value": "HIP 41704"
+        },
+        {
+          "field": "hd_name",
+          "value": "HD 71369"
+        }
+      ],
+      "officialAliasLookup": {
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Muscida",
+        "requested_name": "Muscida",
+        "resolved_name": "omi UMa",
+        "lookup_status": "OK",
+        "properNameLookupStatus": "OK"
+      },
+      "aliases": [
+        "Gaia DR3 1041808368494264576",
+        "Gaia DR2 1041808368494264576",
+        "TIC 73416947",
+        "1 UMa",
+        "HR 3323",
+        "Muscida",
+        "omi UMa",
+        "HD 71369",
+        "omi UMa A",
+        "BD+61 1054",
+        "HIP 41704",
+        "SAO 14573",
+        "IRAS 08261+6053",
+        "TYC 4127-02431-1",
+        "WDS J08303+6043 A",
+        "2MASS J08301592+6043056",
+        "WISE J083015.70+604304.3"
+      ],
+      "chineseNameSource": "https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html",
+      "archivePlanetCount": 1,
+      "includedPlanetCount": 1,
+      "planets": [
+        {
+          "archiveName": "omi UMa b",
+          "letter": "b",
+          "radiusEstimated": true,
+          "massProvenance": "Msini",
+          "surfaceConfirmed": false,
+          "landingEligible": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "retrievedAt": "2026-12-10T18:35:16.815001+00:00",
+  "reviewMethod": "Curated NASA identity, spacecraft imaging, physical description and source-linked radius review. No radius cutoff is used to infer a solid surface.",
+  "records": [
+    {
+      "name": "Cordelia",
+      "parent": "Uranus",
+      "radiusKm": 20,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Ophelia",
+      "parent": "Uranus",
+      "radiusKm": 21,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Bianca",
+      "parent": "Uranus",
+      "radiusKm": 27,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Cressida",
+      "parent": "Uranus",
+      "radiusKm": 41,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Desdemona",
+      "parent": "Uranus",
+      "radiusKm": 35,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Juliet",
+      "parent": "Uranus",
+      "radiusKm": 53,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Portia",
+      "parent": "Uranus",
+      "radiusKm": 70,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Rosalind",
+      "parent": "Uranus",
+      "radiusKm": 36,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Belinda",
+      "parent": "Uranus",
+      "radiusKm": 45,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Puck",
+      "parent": "Uranus",
+      "radiusKm": 81,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC published approximate radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA identifies the ten Voyager 2 observed inner moons as rock/ice bodies; this identity/composition evidence, not a size threshold, authorizes simulated solid-surface visits.",
+      "sources": [
+        "https://science.nasa.gov/uranus/moons/facts/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html"
+      ]
+    },
+    {
+      "name": "Telesto",
+      "parent": "Saturn",
+      "radiusKm": 12.4,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA published approximate mean radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA reports a smooth icy surface and Cassini close-encounter imagery.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/telesto/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html"
+      ]
+    },
+    {
+      "name": "Calypso",
+      "parent": "Saturn",
+      "radiusKm": 10.7,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA published approximate mean radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA describes impact craters and loose surface material, with Cassini close-encounter imagery.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/calypso/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html"
+      ]
+    },
+    {
+      "name": "Methone",
+      "parent": "Saturn",
+      "radiusKm": 1.6,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA published approximate mean radius; not a resolved terrain model",
+      "solidEvidenceSummary": "Cassini resolved its oblong body and relatively smooth surface.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/methone/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html"
+      ]
+    },
+    {
+      "name": "Pallene",
+      "parent": "Saturn",
+      "radiusKm": 2.5,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA published approximate mean radius; not a resolved terrain model",
+      "solidEvidenceSummary": "Cassini imaged the moon; NASA describes a surface that may supply the associated dust ring through impacts.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/pallene/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html"
+      ]
+    },
+    {
+      "name": "Daphnis",
+      "parent": "Saturn",
+      "radiusKm": 3.8,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA published approximate mean radius; not a resolved terrain model",
+      "solidEvidenceSummary": "Cassini close images resolve the ring moon; NASA identifies it as an icy body in mission reporting.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/daphnis/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html",
+        "https://science.nasa.gov/missions/cassini/cassini-significant-events-05292013-06042013/"
+      ]
+    },
+    {
+      "name": "Anthe",
+      "parent": "Saturn",
+      "radiusKm": 0.9,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA published approximate mean radius; not a resolved terrain model",
+      "solidEvidenceSummary": "Cassini identifies a distinct moon; NASA describes impact-ejected material from the body as the likely source of its co-orbital arc. Surface details remain unknown.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/anthe/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html"
+      ]
+    },
+    {
+      "name": "Aegaeon",
+      "parent": "Saturn",
+      "radiusKm": 0.5,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA/NSSDC approximate radius 0.5 km; uncertain: NASA narrative page contains inconsistent mile/km values",
+      "solidEvidenceSummary": "Cassini identifies a distinct moonlet within the G ring; NASA describes debris knocked off this body supplying the arc. Exact size and composition remain uncertain.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/aegaeon/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html"
+      ],
+      "caution": "The individual NASA page says 0.2 miles (0.12 km), an inconsistent conversion, and notes a brightness-based size estimate. Use NSSDC 0.5 km as an explicitly uncertain display value, not a precise measurement."
+    },
+    {
+      "name": "Polydeuces",
+      "parent": "Saturn",
+      "radiusKm": 1.3,
+      "radiusEstimated": true,
+      "radiusMethod": "NASA published approximate mean radius; not a resolved terrain model",
+      "solidEvidenceSummary": "NASA publishes Cassini imagery of the distinct Trojan moon, a physical mean radius and its co-orbital identity; this does not supply detailed terrain or landing conditions.",
+      "sources": [
+        "https://science.nasa.gov/saturn/moons/polydeuces/",
+        "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html"
+      ]
+    }
+  ]
+}

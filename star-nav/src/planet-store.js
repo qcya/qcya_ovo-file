@@ -1,5 +1,6 @@
 import {CAT,gas,hash} from './engine.js';
-const VERSION='surface-1',CATALOG='catalog-v06';
+import {canLand,arrivalPolicy} from './landing-policy.js';
+const VERSION='surface-2',CATALOG='catalog-v11';
 const PALETTES={
  earth:['#0b365b','#16587a','#397256','#719568','#c6b78c'],
  rock:['#404049','#696268','#9a8c81','#c6b8a0'],
@@ -19,14 +20,14 @@ export function makeRecipe(b){
  let type='rock';if(gas(b))type='gas';else if(b.radius<30)type='asteroid';else if(['earth','ice','lava','titan','venus'].includes(b.style))type=b.style;
  // LHS 1140 b is deliberately labelled as a water-world hypothesis, not observation.
  if(b.id==='lhsb')type='ocean';
- const known=b.system==='sol';
- const rec={bodyId:b.id,bodyName:b.name,seed:hash('xinghai:'+b.id),version:VERSION,catalogRevision:CATALOG,publishedRevision:1,type,
+ const known=b.system==='sol',landing=arrivalPolicy(b);
+ const rec={bodyId:b.id,bodyName:b.name,seed:hash('xinghai:'+b.id),version:VERSION,catalogRevision:CATALOG,publishedRevision:2,type,
  palette:PALETTES[b.style]||PALETTES[type]||PALETTES.rock,
  seaLevel:type==='ocean'?1:type==='earth'?.51:0,cloudCover:type==='earth'?.37:type==='ocean'?.4:type==='gas'?1:type==='titan'?.7:0,
  roughness:type==='gas'?0:type==='asteroid'?.22:type==='rock'?.35:.16,
- appearanceStatus:b.id==='earth'?'地球全球纹理 · 港区地形模拟':b.real?(known?'天体类别已知 · 局部地形模拟':'表面未测绘 · 程序化推演'):'小说虚构天体',
- constraint:gas(b)?'云海与参考气压层浮空港；没有固体陆地':b.id==='lhsb'?'水世界只是可选科学假说，全球海洋未被直接确认':!known&&b.real?'半径、质量等目录信息限制模型；具体海陆与天气未知':'地形、港口与未来航线为模拟',
- sources:known?['https://science.nasa.gov/solar-system/']:b.real?['https://exoplanetarchive.ipac.caltech.edu/']:[],
+ appearanceStatus:b.id==='jupiter'?'NASA/Cassini 全球云层影像 · 2000 年':b.id==='earth'?'地球全球纹理 · 基地周边地貌模拟':b.real?(known?'天体类别已知 · 局部地形模拟':'表面未测绘 · 程序化外观推演'):'小说虚构天体',
+ arrivalMode:landing.mode,canLand:canLand(b),constraint:landing.mode==='orbit'?landing.reason+'；仅轨道观测，无地面基地':b.id==='lhsb'?'水世界只是可选科学假说，全球海洋未被直接确认':'地形细节、未来基地与航线为模拟；天体固态表面依据见目录来源',
+ sources:[...(b.id==='jupiter'?['https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/']:known?['https://science.nasa.gov/solar-system/']:b.real?['https://exoplanetarchive.ipac.caltech.edu/']:[]),...landing.evidence],
  createdAt:null,cacheKey:`${b.id}@${VERSION}@${CATALOG}`};
  return rec;
 }

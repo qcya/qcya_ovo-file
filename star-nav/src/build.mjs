@@ -1,6 +1,9 @@
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
-import {mkdir,cp,writeFile,readFile} from 'node:fs/promises';
+import {mkdir,cp,writeFile,readFile,rm} from 'node:fs/promises';
+import {CAT} from './catalog-data.js';
+import {canLand} from './landing-policy.js';
+await rm('dist',{recursive:true,force:true});
 await mkdir('dist',{recursive:true});
 await build({entryPoints:{'app-v07':'app.js','planet-worker-v07':'planet-worker.js'},outdir:'dist',bundle:true,format:'esm',target:'es2020',minify:true,loader:{'.jpg':'file'},assetNames:'assets/[name]-[hash]',legalComments:'linked'});
 const appBytes=await readFile('dist/app-v07.js'),cssBytes=Buffer.from((await readFile('style.css','utf8'))+'\n'+(await readFile('universe-map.css','utf8')));
@@ -10,6 +13,8 @@ await Promise.all([writeFile(`dist/${appName}`,appBytes),writeFile(`dist/${cssNa
 const html=(await readFile('index.html','utf8')).replace('./app-v07.js',`./${appName}`).replace('./style-v07.css',`./${cssName}`);
 await writeFile('dist/index.html',html);
 await cp('assets/atlas','dist/assets/atlas',{recursive:true});
+await cp('assets/planet-sources.md','dist/assets/planet-sources.md');
+await writeFile('dist/build-info.json',JSON.stringify({version:'1.1.0',navigationSystems:CAT.systems.length,navigationBodies:CAT.bodies.length,solidLandingBodies:CAT.bodies.filter(canLand).length,voice:'Microsoft Yaoyao',camera:'left-select_middle-pan_right-orbit',surface:'continuous-sphere'},null,2)+'\n');
 const license=await readFile('node_modules/three/LICENSE','utf8');
-await writeFile('dist/THIRD_PARTY_NOTICES.txt','Xinghai Navigation V1.0\n\nThree.js r170: MIT license\n'+license+'\nEarth texture: Three.js r170 example asset, examples/textures/planets/earth_atmos_2048.jpg\nhttps://github.com/mrdoob/three.js/tree/r170/examples/textures/planets\n\nCelestial catalogue: approximate retained V0.6 sample; NASA Solar System and Exoplanet Archive are reference sources. Surface terrain, ports, future phases, wormholes and warp rules are fictional or simulated.\n\nExtended atlas catalogue and generated visual references: see assets/atlas/ATTRIBUTION.md.\n');
-console.log('Built V1.0 static distribution.');
+await writeFile('dist/THIRD_PARTY_NOTICES.txt','Xinghai Navigation V1.1\n\nThree.js r170: MIT license\n'+license+'\nEarth texture: Three.js r170 example asset, examples/textures/planets/earth_atmos_2048.jpg\nhttps://github.com/mrdoob/three.js/tree/r170/examples/textures/planets\n\nJupiter texture: NASA/JPL/Space Science Institute, Cassini PIA07782. Planet imagery and ring references: assets/planet-sources.md.\n\nCelestial catalogue: NASA Exoplanet Archive, JPL satellite/Small-Body Database records, and NADC Chinese asteroid names. Reproducible source snapshots and provenance are checked into the project repository. Surface terrain, bases, future phases, wormholes and warp rules are fictional or simulated. Only reviewed solid solar-system bodies receive surface landing; gas giants and unconfirmed surfaces receive orbital visits.\n\nExtended atlas catalogue and generated visual references: see assets/atlas/ATTRIBUTION.md.\n');
+console.log('Built V1.1 static distribution.');

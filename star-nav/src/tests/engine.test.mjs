@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   build, body, state, sampleNear, sampleArc, pos, LY, L, D, U, dot, M, V,
 } from '../engine.js';
+import {canLand} from '../landing-policy.js';
 
 // These tests address the reported reversal and hard-turn defects. They compare
 // the displayed nose direction to the derivative of the very same position
@@ -11,6 +12,7 @@ const pairs = [
   ['earth', 'moon'], ['moon', 'earth'],
   ['proxb', 'blue'], ['blue', 'proxb'],
   ['jupiter', 'europa'], ['europa', 'jupiter'],
+  ['earth', 'moon_805'], ['moon_805', 'earth'],
 ];
 
 function boundary(s, end) {
@@ -34,8 +36,8 @@ assert.deepEqual(earthToMoon.departureTrack.portRelative, moonToEarth.arrivalTra
 for (const [from, to] of pairs) {
   const m = build(body(from), body(to), true);
   assert.ok(Math.abs(m.preview - 164) < 1e-8, 'flight duration must be 164 seconds');
-  assert.equal(state(m, 0).heightKm, 0, 'departure starts at the surface / pressure reference');
-  assert.ok(state(m, m.preview).heightKm < 1e-6, 'arrival reaches the surface / pressure reference');
+  assert.ok(canLand(m.a) ? state(m, 0).heightKm === 0 : state(m, 0).heightKm > m.a.radius*.01, 'departure follows reviewed surface policy');
+  assert.ok(canLand(m.b) ? state(m, m.preview).heightKm < 1e-6 : state(m, m.preview).heightKm > m.b.radius*.01, 'arrival follows reviewed surface policy');
   let lastRemain = Infinity, routeMin = 1, minHeight = Infinity;
   for (let i = 0; i <= 1600; i++) {
     const t = m.preview * i / 1600, n = state(m, t);

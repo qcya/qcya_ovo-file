@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { CAT, build, body, state, D, L, U, dot, M } from '../engine.js';
 
 const mission=build(body('earth'),body('proxb'));
-const liftEnd=mission.stages[0].preview*.12,runEnd=mission.stages[0].preview*.32;
+const liftEnd=.9,runEnd=2.2;
 const origin=mission.departureTrack.portRelative,radial=U(origin);
 const lateral=n=>L(D(D(n.relativePosition,origin),M(radial,dot(D(n.relativePosition,origin),radial))));
 const midLift=state(mission,liftEnd*.5),midRun=state(mission,(liftEnd+runEnd)*.5),endRun=state(mission,runEnd);

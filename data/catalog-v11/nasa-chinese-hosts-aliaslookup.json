@@ -1,0 +1,1589 @@
+{
+  "retrieved_utc": "2026-12-10T18:27:32.231150+00:00",
+  "hosts": {
+    "51 Peg": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Helvetios",
+      "queried_name": "Helvetios",
+      "response": {
+        "manifest": {
+          "requested_name": "Helvetios",
+          "resolved_name": "51 Peg",
+          "system_name": "51 Peg",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:08.000433",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "51 Peg",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "51 Peg",
+              "aliases": [
+                "51 Peg"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "51 Peg": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 15,
+                    "default_name": "51 Peg",
+                    "aliases": [
+                      "Gaia DR3 2835207319109249920",
+                      "Gaia DR2 2835207319109249920",
+                      "TIC 139298196",
+                      "51 Peg",
+                      "GJ 882",
+                      "HR 8729",
+                      "HD 217014",
+                      "Helvetios",
+                      "BD+19 5036",
+                      "HIP 113357",
+                      "SAO 90896",
+                      "IRAS 22550+2030",
+                      "TYC 1717-02193-1",
+                      "2MASS J22572795+2046077",
+                      "WISE J225728.12+204608.6"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "51 Peg b": {
+                  "alias_set": {
+                    "item_count": 16,
+                    "default_name": "51 Peg b",
+                    "aliases": [
+                      "Gaia DR3 2835207319109249920 b",
+                      "TIC 139298196 b",
+                      "Gaia DR2 2835207319109249920 b",
+                      "51 Peg b",
+                      "Dimidium",
+                      "GJ 882 b",
+                      "HR 8729 b",
+                      "HD 217014 b",
+                      "Helvetios b",
+                      "BD+19 5036 b",
+                      "HIP 113357 b",
+                      "SAO 90896 b",
+                      "IRAS 22550+2030 b",
+                      "TYC 1717-02193-1 b",
+                      "2MASS J22572795+2046077 b",
+                      "WISE J225728.12+204608.6 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "HD 112300": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Minelauva",
+      "queried_name": "Minelauva",
+      "response": {
+        "manifest": {
+          "requested_name": "Minelauva",
+          "lookup_status": "System Not Found",
+          "compilation_date": "2026-12-10 10:27:09.906074"
+        }
+      },
+      "canonical_fallback": {
+        "queried_name": "HD 112300",
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=HD+112300",
+        "response": {
+          "manifest": {
+            "requested_name": "HD 112300",
+            "resolved_name": "HD 112300",
+            "system_name": "HD 112300",
+            "lookup_status": "OK",
+            "compilation_date": "2026-12-10 10:29:53.068926",
+            "system_snapshot": {
+              "number_of_stars": 1,
+              "number_of_planets": 1
+            }
+          },
+          "system": {
+            "system_info": {
+              "id": "HD 112300",
+              "alias_set": {
+                "item_count": 1,
+                "default_name": "HD 112300",
+                "aliases": [
+                  "HD 112300"
+                ]
+              }
+            },
+            "objects": {
+              "stellar_set": {
+                "item_count": 1,
+                "stars": {
+                  "HD 112300": {
+                    "requested_object": "True",
+                    "is_host": "True",
+                    "alias_set": {
+                      "item_count": 7,
+                      "default_name": "HD 112300",
+                      "aliases": [
+                        "Gaia DR3 3704342295607157120",
+                        "HD 112300",
+                        "TIC 411188061",
+                        "2MASS J12553619+0323507",
+                        "Gaia DR2 3704342295605242112",
+                        "HIP 63090",
+                        "TYC 0294-01032-1"
+                      ]
+                    }
+                  }
+                }
+              },
+              "planet_set": {
+                "item_count": 1,
+                "planets": {
+                  "HD 112300 b": {
+                    "alias_set": {
+                      "item_count": 7,
+                      "default_name": "HD 112300 b",
+                      "aliases": [
+                        "HD 112300 b",
+                        "TIC 411188061 b",
+                        "2MASS J12553619+0323507 b",
+                        "Gaia DR2 3704342295605242112 b",
+                        "HIP 63090 b",
+                        "TYC 0294-01032-1 b",
+                        "Gaia DR3 3704342295607157120 b"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "HD 62509": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Pollux",
+      "queried_name": "Pollux",
+      "response": {
+        "manifest": {
+          "requested_name": "Pollux",
+          "resolved_name": "HD 62509",
+          "system_name": "HD 62509",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:07.987893",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "HD 62509",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "HD 62509",
+              "aliases": [
+                "HD 62509"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "HD 62509": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 15,
+                    "default_name": "HD 62509",
+                    "aliases": [
+                      "TIC 423088367",
+                      "78 Gem",
+                      "Pollux",
+                      "GJ 286",
+                      "HR 2990",
+                      "bet Gem",
+                      "LHS 1945",
+                      "HD 62509",
+                      "BD+28 1463",
+                      "HIP 37826",
+                      "SAO 79666",
+                      "IRAS 07422+2808",
+                      "WDS J07453+2802 A",
+                      "2MASS J07451891+2801340",
+                      "WISE J074518.48+280133.8"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "HD 62509 b": {
+                  "alias_set": {
+                    "item_count": 16,
+                    "default_name": "HD 62509 b",
+                    "aliases": [
+                      "TIC 423088367 b",
+                      "78 Gem b",
+                      "Pollux b",
+                      "Thestias",
+                      "GJ 286 b",
+                      "HR 2990 b",
+                      "bet Gem b",
+                      "LHS 1945 b",
+                      "HD 62509 b",
+                      "BD+28 1463 b",
+                      "HIP 37826 b",
+                      "SAO 79666 b",
+                      "IRAS 07422+2808 b",
+                      "WDS J07453+2802 A b",
+                      "2MASS J07451891+2801340 b",
+                      "WISE J074518.48+280133.8 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "HD 6860": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Mirach",
+      "queried_name": "Mirach",
+      "response": {
+        "manifest": {
+          "requested_name": "Mirach",
+          "lookup_status": "System Not Found",
+          "compilation_date": "2026-12-10 10:27:09.400113"
+        }
+      },
+      "canonical_fallback": {
+        "queried_name": "HD 6860",
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=HD+6860",
+        "response": {
+          "manifest": {
+            "requested_name": "HD 6860",
+            "resolved_name": "HD 6860",
+            "system_name": "HD 6860",
+            "lookup_status": "OK",
+            "compilation_date": "2026-12-10 10:29:53.438871",
+            "system_snapshot": {
+              "number_of_stars": 1,
+              "number_of_planets": 1
+            }
+          },
+          "system": {
+            "system_info": {
+              "id": "HD 6860",
+              "alias_set": {
+                "item_count": 1,
+                "default_name": "HD 6860",
+                "aliases": [
+                  "HD 6860"
+                ]
+              }
+            },
+            "objects": {
+              "stellar_set": {
+                "item_count": 1,
+                "stars": {
+                  "HD 6860": {
+                    "requested_object": "True",
+                    "is_host": "True",
+                    "alias_set": {
+                      "item_count": 6,
+                      "default_name": "HD 6860",
+                      "aliases": [
+                        "HD 6860",
+                        "TIC 174500619",
+                        "2MASS J01094391+3537137",
+                        "HIP 5447",
+                        "TYC 2286-01329-1",
+                        "WISE J010944.08+353712.7"
+                      ]
+                    }
+                  }
+                }
+              },
+              "planet_set": {
+                "item_count": 1,
+                "planets": {
+                  "HD 6860 b": {
+                    "alias_set": {
+                      "item_count": 6,
+                      "default_name": "HD 6860 b",
+                      "aliases": [
+                        "HD 6860 b",
+                        "TIC 174500619 b",
+                        "2MASS J01094391+3537137 b",
+                        "HIP 5447 b",
+                        "TYC 2286-01329-1 b",
+                        "WISE J010944.08+353712.7 b"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "alf Ari": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Hamal",
+      "queried_name": "Hamal",
+      "response": {
+        "manifest": {
+          "requested_name": "Hamal",
+          "resolved_name": "alf Ari",
+          "system_name": "alf Ari",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:15.644096",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "alf Ari",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "alf Ari",
+              "aliases": [
+                "alf Ari"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "alf Ari": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 15,
+                    "default_name": "alf Ari",
+                    "aliases": [
+                      "TIC 306349516",
+                      "Hamal",
+                      "13 Ari",
+                      "GJ 9072",
+                      "HR 617",
+                      "alf Ari",
+                      "GJ 84.3",
+                      "HD 12929",
+                      "BD+22 306",
+                      "HIP 9884",
+                      "SAO 75151",
+                      "IRAS 02043+2313",
+                      "TYC 1758-02416-1",
+                      "2MASS J02071038+2327447",
+                      "WISE J020710.54+232742.8"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "alf Ari b": {
+                  "alias_set": {
+                    "item_count": 15,
+                    "default_name": "alf Ari b",
+                    "aliases": [
+                      "Hamal b",
+                      "13 Ari b",
+                      "GJ 9072 b",
+                      "HR 617 b",
+                      "alf Ari b",
+                      "GJ 84.3 b",
+                      "HD 12929 b",
+                      "BD+22 306 b",
+                      "HIP 9884 b",
+                      "SAO 75151 b",
+                      "IRAS 02043+2313 b",
+                      "TYC 1758-02416-1 b",
+                      "2MASS J02071038+2327447 b",
+                      "WISE J020710.54+232742.8 b",
+                      "TIC 306349516 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "alf Tau": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Aldebaran",
+      "queried_name": "Aldebaran",
+      "response": {
+        "manifest": {
+          "requested_name": "Aldebaran",
+          "resolved_name": "alf Tau",
+          "system_name": "alf Tau",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:15.820414",
+          "system_snapshot": {
+            "number_of_stars": 2,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "alf Tau",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "alf Tau",
+              "aliases": [
+                "alf Tau"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 2,
+              "stars": {
+                "alf Tau B": {
+                  "alias_set": {
+                    "item_count": 5,
+                    "default_name": "alf Tau B",
+                    "aliases": [
+                      "Gaia DR3 3313069881590622848",
+                      "TIC 673648676",
+                      "Gaia DR2 3313069881589149824",
+                      "alf Tau B",
+                      "Aldebaran B"
+                    ]
+                  }
+                },
+                "alf Tau": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 17,
+                    "default_name": "alf Tau",
+                    "aliases": [
+                      "TIC 245873777",
+                      "87 Tau",
+                      "HR 1457",
+                      "alf Tau",
+                      "Aldebaran",
+                      "GJ 9159 A",
+                      "HD 29139",
+                      "alf Tau A",
+                      "BD+16 629",
+                      "HIP 21421",
+                      "SAO 94027",
+                      "Aldebaran A",
+                      "GJ 171.1 A",
+                      "IRAS 04330+1624",
+                      "WDS J04359+1631 A",
+                      "2MASS J04355524+1630331",
+                      "WISE J043555.27+163031.2"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "alf Tau b": {
+                  "alias_set": {
+                    "item_count": 17,
+                    "default_name": "alf Tau b",
+                    "aliases": [
+                      "87 Tau b",
+                      "HR 1457 b",
+                      "alf Tau b",
+                      "Aldebaran b",
+                      "GJ 9159 A b",
+                      "HD 29139 b",
+                      "alf Tau A b",
+                      "BD+16 629 b",
+                      "HIP 21421 b",
+                      "SAO 94027 b",
+                      "Aldebaran A b",
+                      "GJ 171.1 A b",
+                      "IRAS 04330+1624 b",
+                      "WDS J04359+1631 A b",
+                      "2MASS J04355524+1630331 b",
+                      "WISE J043555.27+163031.2 b",
+                      "TIC 245873777 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "bet Cnc": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Tarf",
+      "queried_name": "Tarf",
+      "response": {
+        "manifest": {
+          "requested_name": "Tarf",
+          "lookup_status": "System Not Found",
+          "compilation_date": "2026-12-10 10:27:18.893527"
+        }
+      },
+      "canonical_fallback": {
+        "queried_name": "bet Cnc",
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=bet+Cnc",
+        "response": {
+          "manifest": {
+            "requested_name": "bet Cnc",
+            "resolved_name": "bet Cnc",
+            "system_name": "bet Cnc",
+            "lookup_status": "OK",
+            "compilation_date": "2026-12-10 10:29:53.259773",
+            "system_snapshot": {
+              "number_of_stars": 2,
+              "number_of_planets": 1
+            }
+          },
+          "system": {
+            "system_info": {
+              "id": "bet Cnc",
+              "alias_set": {
+                "item_count": 1,
+                "default_name": "bet Cnc",
+                "aliases": [
+                  "bet Cnc"
+                ]
+              }
+            },
+            "objects": {
+              "stellar_set": {
+                "item_count": 2,
+                "stars": {
+                  "bet Cnc B": {
+                    "alias_set": {
+                      "item_count": 4,
+                      "default_name": "bet Cnc B",
+                      "aliases": [
+                        "Gaia DR3 3098404216385467392",
+                        "TIC 458582771",
+                        "Gaia DR2 3098404216385467392",
+                        "bet Cnc B"
+                      ]
+                    }
+                  },
+                  "bet Cnc": {
+                    "requested_object": "True",
+                    "is_host": "True",
+                    "alias_set": {
+                      "item_count": 16,
+                      "default_name": "bet Cnc",
+                      "aliases": [
+                        "Gaia DR3 3098404220680931968",
+                        "Gaia DR2 3098404220677760512",
+                        "TIC 458582777",
+                        "17 Cnc",
+                        "HR 3249",
+                        "bet Cnc",
+                        "HD 69267",
+                        "bet Cnc A",
+                        "BD+09 1917",
+                        "HIP 40526",
+                        "SAO 116569",
+                        "IRAS 08138+0920",
+                        "TYC 0794-01622-1",
+                        "WDS J08165+0911 A",
+                        "2MASS J08163090+0911080",
+                        "WISE J081630.88+091107.5"
+                      ]
+                    }
+                  }
+                }
+              },
+              "planet_set": {
+                "item_count": 1,
+                "planets": {
+                  "bet Cnc b": {
+                    "alias_set": {
+                      "item_count": 16,
+                      "default_name": "bet Cnc b",
+                      "aliases": [
+                        "Gaia DR3 3098404220680931968 b",
+                        "TIC 458582777 b",
+                        "Gaia DR2 3098404220677760512 b",
+                        "17 Cnc b",
+                        "HR 3249 b",
+                        "bet Cnc b",
+                        "HD 69267 b",
+                        "bet Cnc A b",
+                        "BD+09 1917 b",
+                        "HIP 40526 b",
+                        "SAO 116569 b",
+                        "IRAS 08138+0920 b",
+                        "TYC 0794-01622-1 b",
+                        "WDS J08165+0911 A b",
+                        "2MASS J08163090+0911080 b",
+                        "WISE J081630.88+091107.5 b"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "bet UMi": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Kochab",
+      "queried_name": "Kochab",
+      "response": {
+        "manifest": {
+          "requested_name": "Kochab",
+          "resolved_name": "bet UMi",
+          "system_name": "bet UMi",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:15.690038",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "bet UMi",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "bet UMi",
+              "aliases": [
+                "bet UMi"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "bet UMi": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 14,
+                    "default_name": "bet UMi",
+                    "aliases": [
+                      "TIC 229540730",
+                      "7 UMi",
+                      "Kochab",
+                      "HR 5563",
+                      "bet UMi",
+                      "HD 131873",
+                      "BD+74 595",
+                      "HIP 72607",
+                      "SAO 8102",
+                      "IRAS 14508+7421",
+                      "TYC 4416-01799-1",
+                      "WDS J14507+7409 A",
+                      "2MASS J14504235+7409199",
+                      "WISE J145042.31+740919.4"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "bet UMi b": {
+                  "alias_set": {
+                    "item_count": 14,
+                    "default_name": "bet UMi b",
+                    "aliases": [
+                      "TIC 229540730 b",
+                      "7 UMi b",
+                      "Kochab b",
+                      "HR 5563 b",
+                      "bet UMi b",
+                      "HD 131873 b",
+                      "BD+74 595 b",
+                      "HIP 72607 b",
+                      "SAO 8102 b",
+                      "IRAS 14508+7421 b",
+                      "TYC 4416-01799-1 b",
+                      "WDS J14507+7409 A b",
+                      "2MASS J14504235+7409199 b",
+                      "WISE J145042.31+740919.4 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "eps Eri": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Ran",
+      "queried_name": "Ran",
+      "response": {
+        "manifest": {
+          "requested_name": "Ran",
+          "resolved_name": "eps Eri",
+          "system_name": "eps Eri",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:23.348174",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "eps Eri",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "eps Eri",
+              "aliases": [
+                "eps Eri"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "eps Eri": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 19,
+                    "default_name": "eps Eri",
+                    "aliases": [
+                      "Gaia DR3 5164707970261890560",
+                      "TIC 118572803",
+                      "Gaia DR2 5164707970261630080",
+                      "Ran",
+                      "18 Eri",
+                      "GJ 144",
+                      "HR 1084",
+                      "eps Eri",
+                      "LHS 1557",
+                      "HD 22049",
+                      "BD-09 697",
+                      "HIP 16537",
+                      "SAO 130564",
+                      "SD-09 697",
+                      "IRAS 03305-0937",
+                      "TYC 5296-01533-1",
+                      "WDS J03329-0927 A",
+                      "2MASS J03325591-0927298",
+                      "WISE J033255.17-092729.3"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "eps Eri b": {
+                  "alias_set": {
+                    "item_count": 20,
+                    "default_name": "eps Eri b",
+                    "aliases": [
+                      "Gaia DR3 5164707970261890560 b",
+                      "TIC 118572803 b",
+                      "Gaia DR2 5164707970261630080 b",
+                      "AEgir",
+                      "Ran b",
+                      "18 Eri b",
+                      "GJ 144 b",
+                      "HR 1084 b",
+                      "eps Eri b",
+                      "LHS 1557 b",
+                      "HD 22049 b",
+                      "BD-09 697 b",
+                      "HIP 16537 b",
+                      "SAO 130564 b",
+                      "SD-09 697 b",
+                      "IRAS 03305-0937 b",
+                      "TYC 5296-01533-1 b",
+                      "WDS J03329-0927 A b",
+                      "2MASS J03325591-0927298 b",
+                      "WISE J033255.17-092729.3 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "eps Tau": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Ain",
+      "queried_name": "Ain",
+      "response": {
+        "manifest": {
+          "requested_name": "Ain",
+          "resolved_name": "eps Tau",
+          "system_name": "eps Tau",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:23.172957",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "eps Tau",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "eps Tau",
+              "aliases": [
+                "eps Tau"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "eps Tau": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 17,
+                    "default_name": "eps Tau",
+                    "aliases": [
+                      "Gaia DR3 48026706558487040",
+                      "TIC 17554529",
+                      "Gaia DR2 48026706557926528",
+                      "Ain",
+                      "74 Tau",
+                      "HR 1409",
+                      "eps Tau",
+                      "HD 28305",
+                      "BD+18 640",
+                      "HIP 20889",
+                      "SAO 93954",
+                      "LP 18-640",
+                      "EPIC 210754593",
+                      "IRAS 04256+1904",
+                      "TYC 1273-01104-1",
+                      "WDS J04286+1911 A",
+                      "2MASS J04283697+1910494"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "eps Tau b": {
+                  "alias_set": {
+                    "item_count": 17,
+                    "default_name": "eps Tau b",
+                    "aliases": [
+                      "Gaia DR3 48026706558487040 b",
+                      "TIC 17554529 b",
+                      "Gaia DR2 48026706557926528 b",
+                      "Amateru",
+                      "74 Tau b",
+                      "HR 1409 b",
+                      "eps Tau b",
+                      "HD 28305 b",
+                      "BD+18 640 b",
+                      "HIP 20889 b",
+                      "SAO 93954 b",
+                      "LP 18-640 b",
+                      "EPIC 210754593 b",
+                      "IRAS 04256+1904 b",
+                      "TYC 1273-01104-1 b",
+                      "WDS J04286+1911 A b",
+                      "2MASS J04283697+1910494 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gam Cep": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Errai",
+      "queried_name": "Errai",
+      "response": {
+        "manifest": {
+          "requested_name": "Errai",
+          "resolved_name": "gam Cep",
+          "system_name": "gam Cep",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:23.433877",
+          "system_snapshot": {
+            "number_of_stars": 2,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "gam Cep",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "gam Cep",
+              "aliases": [
+                "gam Cep"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 2,
+              "stars": {
+                "gam Cep B": {
+                  "alias_set": {
+                    "item_count": 2,
+                    "default_name": "gam Cep B",
+                    "aliases": [
+                      "gam Cep B",
+                      "gam Cep Ab"
+                    ]
+                  }
+                },
+                "gam Cep": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 18,
+                    "default_name": "gam Cep",
+                    "aliases": [
+                      "gam Cep A",
+                      "Gaia DR3 2281778105594488192",
+                      "TIC 367912480",
+                      "Gaia DR2 2281778105591104768",
+                      "Errai",
+                      "35 Cep",
+                      "GJ 903",
+                      "HR 8974",
+                      "gam Cep",
+                      "HD 222404",
+                      "BD+76 928",
+                      "HIP 116727",
+                      "SAO 10818",
+                      "gam Cep Aa",
+                      "IRAS 23372+7721",
+                      "TYC 4606-03584-1",
+                      "2MASS J23392083+7737563",
+                      "WISE J233920.65+773758.2"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "gam Cep b": {
+                  "alias_set": {
+                    "item_count": 18,
+                    "default_name": "gam Cep b",
+                    "aliases": [
+                      "gam Cep A b",
+                      "Gaia DR3 2281778105594488192 b",
+                      "TIC 367912480 b",
+                      "Gaia DR2 2281778105591104768 b",
+                      "Tadmor",
+                      "Errai b",
+                      "35 Cep b",
+                      "GJ 903 b",
+                      "HR 8974 b",
+                      "gam Cep b",
+                      "HD 222404 b",
+                      "BD+76 928 b",
+                      "HIP 116727 b",
+                      "SAO 10818 b",
+                      "IRAS 23372+7721 b",
+                      "TYC 4606-03584-1 b",
+                      "2MASS J23392083+7737563 b",
+                      "WISE J233920.65+773758.2 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gam Lib": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Zubenelhakrabi",
+      "queried_name": "Zubenelhakrabi",
+      "response": {
+        "manifest": {
+          "requested_name": "Zubenelhakrabi",
+          "lookup_status": "System Not Found",
+          "compilation_date": "2026-12-10 10:27:26.608857"
+        }
+      },
+      "canonical_fallback": {
+        "queried_name": "gam Lib",
+        "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=gam+Lib",
+        "response": {
+          "manifest": {
+            "requested_name": "gam Lib",
+            "resolved_name": "gam Lib",
+            "system_name": "gam Lib",
+            "lookup_status": "OK",
+            "compilation_date": "2026-12-10 10:29:53.264026",
+            "system_snapshot": {
+              "number_of_stars": 1,
+              "number_of_planets": 2
+            }
+          },
+          "system": {
+            "system_info": {
+              "id": "gam Lib",
+              "alias_set": {
+                "item_count": 1,
+                "default_name": "gam Lib",
+                "aliases": [
+                  "gam Lib"
+                ]
+              }
+            },
+            "objects": {
+              "stellar_set": {
+                "item_count": 1,
+                "stars": {
+                  "gam Lib": {
+                    "requested_object": "True",
+                    "is_host": "True",
+                    "alias_set": {
+                      "item_count": 17,
+                      "default_name": "gam Lib",
+                      "aliases": [
+                        "WISE J153531.63-144722.3",
+                        "Gaia DR3 6265374394490973184",
+                        "Gaia DR2 6265374394490149248",
+                        "TIC 386935627",
+                        "38 Lib",
+                        "GJ 3912",
+                        "HR 5787",
+                        "gam Lib",
+                        "HD 138905",
+                        "BD-14 4237",
+                        "HIP 76333",
+                        "SAO 159370",
+                        "SD-14 4237",
+                        "TYC 5608-01381-1",
+                        "IRAS 15327-1437 A",
+                        "WDS J15355-1447 A",
+                        "2MASS J15353157-1447222"
+                      ]
+                    }
+                  }
+                }
+              },
+              "planet_set": {
+                "item_count": 2,
+                "planets": {
+                  "gam Lib b": {
+                    "alias_set": {
+                      "item_count": 17,
+                      "default_name": "gam Lib b",
+                      "aliases": [
+                        "WISE J153531.63-144722.3 b",
+                        "Gaia DR3 6265374394490973184 b",
+                        "TIC 386935627 b",
+                        "Gaia DR2 6265374394490149248 b",
+                        "38 Lib b",
+                        "GJ 3912 b",
+                        "HR 5787 b",
+                        "gam Lib b",
+                        "HD 138905 b",
+                        "BD-14 4237 b",
+                        "HIP 76333 b",
+                        "SAO 159370 b",
+                        "SD-14 4237 b",
+                        "TYC 5608-01381-1 b",
+                        "IRAS 15327-1437 A b",
+                        "WDS J15355-1447 A b",
+                        "2MASS J15353157-1447222 b"
+                      ]
+                    }
+                  },
+                  "gam Lib c": {
+                    "alias_set": {
+                      "item_count": 17,
+                      "default_name": "gam Lib c",
+                      "aliases": [
+                        "WISE J153531.63-144722.3 c",
+                        "Gaia DR3 6265374394490973184 c",
+                        "TIC 386935627 c",
+                        "Gaia DR2 6265374394490149248 c",
+                        "38 Lib c",
+                        "GJ 3912 c",
+                        "HR 5787 c",
+                        "gam Lib c",
+                        "HD 138905 c",
+                        "BD-14 4237 c",
+                        "HIP 76333 c",
+                        "SAO 159370 c",
+                        "SD-14 4237 c",
+                        "TYC 5608-01381-1 c",
+                        "IRAS 15327-1437 A c",
+                        "WDS J15355-1447 A c",
+                        "2MASS J15353157-1447222 c"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gam1 Leo": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Algieba",
+      "queried_name": "Algieba",
+      "response": {
+        "manifest": {
+          "requested_name": "Algieba",
+          "resolved_name": "gam1 Leo",
+          "system_name": "gam Leo",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:31.278619",
+          "system_snapshot": {
+            "number_of_stars": 2,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "gam Leo",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "gam Leo",
+              "aliases": [
+                "gam Leo"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 2,
+              "stars": {
+                "gam1 Leo": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 14,
+                    "default_name": "gam1 Leo",
+                    "aliases": [
+                      "TIC 95431294",
+                      "Algieba",
+                      "HR 4057",
+                      "41 Leo A",
+                      "HD 89484",
+                      "gam1 Leo",
+                      "gam Leo A",
+                      "SAO 81298",
+                      "BD+20 2467 A",
+                      "HIP 50583 A",
+                      "IRAS 10172+2005 A",
+                      "WDS J10200+1950 A",
+                      "WISE J101958.63+195027.3",
+                      "2MASS J10195836+1950290 A"
+                    ]
+                  }
+                },
+                "HIP 50583 B": {
+                  "alias_set": {
+                    "item_count": 12,
+                    "default_name": "HIP 50583 B",
+                    "aliases": [
+                      "TIC 471011652",
+                      "HR 4058",
+                      "41 Leo B",
+                      "HD 89485",
+                      "gam2 Leo",
+                      "gam Leo B",
+                      "SAO 81299",
+                      "BD+20 2467 B",
+                      "HIP 50583 B",
+                      "IRAS 10172+2005 B",
+                      "WDS J10200+1950 B",
+                      "2MASS J10195836+1950290 B"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "gam1 Leo b": {
+                  "alias_set": {
+                    "item_count": 14,
+                    "default_name": "gam1 Leo b",
+                    "aliases": [
+                      "TIC 95431294 b",
+                      "Algieba b",
+                      "HR 4057 b",
+                      "41 Leo A b",
+                      "HD 89484 b",
+                      "gam1 Leo b",
+                      "gam Leo A b",
+                      "SAO 81298 b",
+                      "BD+20 2467 A b",
+                      "HIP 50583 A b",
+                      "IRAS 10172+2005 A b",
+                      "WDS J10200+1950 A b",
+                      "WISE J101958.63+195027.3 b",
+                      "2MASS J10195836+1950290 A b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "iot Dra": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Edasich",
+      "queried_name": "Edasich",
+      "response": {
+        "manifest": {
+          "requested_name": "Edasich",
+          "resolved_name": "iot Dra",
+          "system_name": "iot Dra",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:31.102651",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 2
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "iot Dra",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "iot Dra",
+              "aliases": [
+                "iot Dra"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "iot Dra": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 16,
+                    "default_name": "iot Dra",
+                    "aliases": [
+                      "Gaia DR3 1614731957531452544",
+                      "TIC 165722603",
+                      "Gaia DR2 1614731957530945280",
+                      "12 Dra",
+                      "Edasich",
+                      "HR 5744",
+                      "iot Dra",
+                      "HD 137759",
+                      "BD+59 1654",
+                      "HIP 75458",
+                      "SAO 29520",
+                      "IRAS 15238+5908",
+                      "TYC 3875-01620-1",
+                      "WDS J15249+5858 A",
+                      "2MASS J15245578+5857577",
+                      "WISE J152455.80+585758.1"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 2,
+              "planets": {
+                "iot Dra b": {
+                  "alias_set": {
+                    "item_count": 17,
+                    "default_name": "iot Dra b",
+                    "aliases": [
+                      "Gaia DR3 1614731957531452544 b",
+                      "Hypatia",
+                      "12 Dra b",
+                      "Edasich b",
+                      "HR 5744 b",
+                      "iot Dra b",
+                      "HD 137759 b",
+                      "BD+59 1654 b",
+                      "HIP 75458 b",
+                      "SAO 29520 b",
+                      "IRAS 15238+5908 b",
+                      "TYC 3875-01620-1 b",
+                      "WDS J15249+5858 A b",
+                      "2MASS J15245578+5857577 b",
+                      "WISE J152455.80+585758.1 b",
+                      "TIC 165722603 b",
+                      "Gaia DR2 1614731957530945280 b"
+                    ]
+                  }
+                },
+                "iot Dra c": {
+                  "alias_set": {
+                    "item_count": 16,
+                    "default_name": "iot Dra c",
+                    "aliases": [
+                      "Gaia DR3 1614731957531452544 c",
+                      "iot Dra c",
+                      "2MASS J15245578+5857577 c",
+                      "WISE J152455.80+585758.1 c",
+                      "TIC 165722603 c",
+                      "TYC 3875-01620-1 c",
+                      "IRAS 15238+5908 c",
+                      "HIP 75458 c",
+                      "HD 137759 c",
+                      "HR 5744 c",
+                      "SAO 29520 c",
+                      "BD+59 1654 c",
+                      "12 Dra c",
+                      "WDS J15249+5858 A c",
+                      "Edasich c",
+                      "Gaia DR2 1614731957530945280 c"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mu Leo": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Rasalas",
+      "queried_name": "Rasalas",
+      "response": {
+        "manifest": {
+          "requested_name": "Rasalas",
+          "resolved_name": "mu Leo",
+          "system_name": "mu Leo",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:31.630727",
+          "system_snapshot": {
+            "number_of_stars": 1,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "mu Leo",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "mu Leo",
+              "aliases": [
+                "mu Leo"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 1,
+              "stars": {
+                "mu Leo": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 15,
+                    "default_name": "mu Leo",
+                    "aliases": [
+                      "Gaia DR3 643819484617141504",
+                      "TIC 82204610",
+                      "Gaia DR2 643819484616249984",
+                      "24 Leo",
+                      "mu Leo",
+                      "HR 3905",
+                      "Rasalas",
+                      "HD 85503",
+                      "BD+26 2019",
+                      "HIP 48455",
+                      "SAO 81064",
+                      "IRAS 09499+2614",
+                      "TYC 1964-01473-1",
+                      "2MASS J09524585+2600248",
+                      "WISE J095245.65+260024.6"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "mu Leo b": {
+                  "alias_set": {
+                    "item_count": 15,
+                    "default_name": "mu Leo b",
+                    "aliases": [
+                      "Gaia DR3 643819484617141504 b",
+                      "TIC 82204610 b",
+                      "Gaia DR2 643819484616249984 b",
+                      "24 Leo b",
+                      "mu Leo b",
+                      "HR 3905 b",
+                      "Rasalas b",
+                      "HD 85503 b",
+                      "BD+26 2019 b",
+                      "HIP 48455 b",
+                      "SAO 81064 b",
+                      "IRAS 09499+2614 b",
+                      "TYC 1964-01473-1 b",
+                      "2MASS J09524585+2600248 b",
+                      "WISE J095245.65+260024.6 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "omi UMa": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/Lookup/nph-aliaslookup.py?objname=Muscida",
+      "queried_name": "Muscida",
+      "response": {
+        "manifest": {
+          "requested_name": "Muscida",
+          "resolved_name": "omi UMa",
+          "system_name": "omi UMa",
+          "lookup_status": "OK",
+          "compilation_date": "2026-12-10 10:27:31.219224",
+          "system_snapshot": {
+            "number_of_stars": 2,
+            "number_of_planets": 1
+          }
+        },
+        "system": {
+          "system_info": {
+            "id": "omi UMa",
+            "alias_set": {
+              "item_count": 1,
+              "default_name": "omi UMa",
+              "aliases": [
+                "omi UMa"
+              ]
+            }
+          },
+          "objects": {
+            "stellar_set": {
+              "item_count": 2,
+              "stars": {
+                "omi UMa B": {
+                  "alias_set": {
+                    "item_count": 4,
+                    "default_name": "omi UMa B",
+                    "aliases": [
+                      "Gaia DR3 1041808368494415104",
+                      "TIC 802394341",
+                      "Gaia DR2 1041808368494415104",
+                      "omi UMa B"
+                    ]
+                  }
+                },
+                "omi UMa": {
+                  "requested_object": "True",
+                  "is_host": "True",
+                  "alias_set": {
+                    "item_count": 17,
+                    "default_name": "omi UMa",
+                    "aliases": [
+                      "Gaia DR3 1041808368494264576",
+                      "Gaia DR2 1041808368494264576",
+                      "TIC 73416947",
+                      "1 UMa",
+                      "HR 3323",
+                      "Muscida",
+                      "omi UMa",
+                      "HD 71369",
+                      "omi UMa A",
+                      "BD+61 1054",
+                      "HIP 41704",
+                      "SAO 14573",
+                      "IRAS 08261+6053",
+                      "TYC 4127-02431-1",
+                      "WDS J08303+6043 A",
+                      "2MASS J08301592+6043056",
+                      "WISE J083015.70+604304.3"
+                    ]
+                  }
+                }
+              }
+            },
+            "planet_set": {
+              "item_count": 1,
+              "planets": {
+                "omi UMa b": {
+                  "alias_set": {
+                    "item_count": 17,
+                    "default_name": "omi UMa b",
+                    "aliases": [
+                      "Gaia DR3 1041808368494264576 b",
+                      "TIC 73416947 b",
+                      "Gaia DR2 1041808368494264576 b",
+                      "1 UMa b",
+                      "HR 3323 b",
+                      "Muscida b",
+                      "omi UMa b",
+                      "HD 71369 b",
+                      "omi UMa A b",
+                      "BD+61 1054 b",
+                      "HIP 41704 b",
+                      "SAO 14573 b",
+                      "IRAS 08261+6053 b",
+                      "TYC 4127-02431-1 b",
+                      "WDS J08303+6043 A b",
+                      "2MASS J08301592+6043056 b",
+                      "WISE J083015.70+604304.3 b"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

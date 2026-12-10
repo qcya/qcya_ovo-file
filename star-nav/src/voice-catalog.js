@@ -2,8 +2,8 @@
 // product names below are research references, never fabricated device choices.
 export const DEFAULT_VOICE_RATE = 1.16;
 export const VOICE_PREFERENCE_KEY = 'xinghai-voice-preferences-v1';
-export const VOICE_PREVIEW_TEXT = '准备出发，前往比邻星。前方进入轨道航段，请保持当前航向。';
-export const VOICE_PANEL_EXPLANATION = '当前使用浏览器提供的中文语音；可用音色因设备而异，尚未接入微软云端配音。';
+export const VOICE_PREVIEW_TEXT = '准备出发，前往月球，全程约三十八万公里，离地悬停后沿航迹平稳爬升。';
+export const VOICE_PANEL_EXPLANATION = '导航固定使用 Microsoft Yaoyao 普通话，设备未提供该音色时保留字幕。';
 export const OFFICIAL_VOICE_GALLERY = 'https://speech.microsoft.com/portal?projecttype=voicegallery';
 export const OFFICIAL_VOICE_SAMPLE_PAGE = 'https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/azure-text-to-speech-updates-at-build-2021/2382981';
 
@@ -14,6 +14,14 @@ export const isMandarinVoice = voice => {
   if (/^zh-.*(?:hk|mo)(?:-|$)/.test(lang)) return false;
   return /^(?:cmn(?:-|$)|zh(?:$|-(?:cn|tw|sg|hans|hant)(?:-|$)))/.test(lang);
 };
+
+export const isNavigationVoice = voice => isMandarinVoice(voice) && /yaoyao|瑶瑶/i.test(String(voice.name || ''));
+
+// Keep each navigation cue in one utterance, with short phrase joins instead
+// of the long full-sentence pauses introduced by the previous announcement copy.
+export function smoothSpeechText(text) {
+  return String(text || '').trim().replace(/[。！？!?；;]\s*(?=.)/g, '，').replace(/，\s*，/g, '，');
+}
 
 export function voiceIdentity(voice) {
   if (!voice) return '';

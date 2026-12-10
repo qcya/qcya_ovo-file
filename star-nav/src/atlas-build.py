@@ -12,7 +12,10 @@ ROOT=Path(__file__).resolve().parent
 OUT=ROOT/'assets'/'atlas'; OUT.mkdir(parents=True,exist_ok=True)
 PC=3.261563777; SOLAR_R=696340
 
-def jsdata(p): return json.loads(p.read_text().split('=',1)[1].strip().rstrip(';'))
+def jsdata(p):
+    # Catalogue modules can append reviewed extension records after the static
+    # literal. Decode that first literal without treating later JS as JSON.
+    return json.JSONDecoder().raw_decode(p.read_text().split('=',1)[1].lstrip())[0]
 def seed(s):return int(hashlib.sha256(s.encode()).hexdigest()[:8],16)
 def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
 def noise(x,y,z,k,octaves=5):
@@ -65,6 +68,11 @@ def sphere_asset(b):
     if name=='earth':
         tex=np.asarray(Image.open(ROOT/'assets/earth.jpg').convert('RGB'));h,w=tex.shape[:2];lon=np.arctan2(x,z)+1.3;lat=np.arcsin(np.clip(y,-1,1));u=((lon/(math.tau)+.5)%1*w).astype(int)%w;v=np.clip((.5-lat/math.pi)*h,0,h-1).astype(int);rgb=tex[v,u].astype(float)
         clouds=smooth((noise(x*2.7,y*2.7,z*2.7,k+32,5)-.57)/.16)*.75;rgb=rgb*(1-clouds[...,None])+np.array([235,242,248])*clouds[...,None]
+    elif name=='jupiter' and (ROOT/'assets/jupiter-cassini.jpg').exists():
+        # NASA/JPL/SSI Cassini PIA07782: the real cylindrical map includes the
+        # Great Red Spot, small storms and the asymmetric cloud belts.
+        tex=np.asarray(Image.open(ROOT/'assets/jupiter-cassini.jpg').convert('RGB'));h,w=tex.shape[:2]
+        u=(((np.arctan2(x,z)/math.tau+.42)%1)*w).astype(int)%w;v=np.clip((.5-np.arcsin(np.clip(y,-1,1))/math.pi)*h,0,h-1).astype(int);rgb=tex[v,u].astype(float)
     elif kind in ['jupiter','saturn','icegas','neptune','gas']:
         warp=noise(x*3,y*3,z*3,k+1)*.25;band=(np.sin(y*53+warp*20)+np.sin(y*121+warp*29)*.25)*.5+.5
         palettes={'jupiter':([119,77,57],[231,215,180]),'saturn':([155,137,88],[242,221,166]),'icegas':([82,157,173],[185,226,224]),'neptune':([23,52,130],[89,142,205]),'gas':([87,90,140],[202,192,209])};a,c=map(np.array,palettes[kind]);f=np.clip(band*.62+terrain*.38,0,1);rgb=a[None,None,:]*(1-f[...,None])+c[None,None,:]*f[...,None]
@@ -113,11 +121,17 @@ def sphere_asset(b):
         limb=(1-z)**4*inside*.18;rgb=rgb*(1-limb[...,None])+hcol*limb[...,None]
     image=np.dstack([rgb,alpha]).clip(0,255).astype('uint8');im=Image.fromarray(image,'RGBA')
     if kind=='saturn':
-        # A back half and front half ring preserve planet occlusion.
-        layer=Image.new('RGBA',(N,N));d=ImageDraw.Draw(layer);cx=cy=N/2;rx=244;ry=67
-        for f in np.linspace(.54,1,100):
-            col=(205,187,144,int(90+65*math.sin(f*190)**2));d.ellipse((cx-rx*f,cy-ry*f,cx+rx*f,cy+ry*f),outline=col,width=2)
-        back=Image.new('RGBA',(N,N));back.paste(layer.crop((0,0,N,N//2)),(0,0));back.alpha_composite(im);front=layer.crop((0,N//2,N,N));back.alpha_composite(front,(0,N//2));im=back
+        # A plane/sphere intersection preserves occlusion at every ring angle.
+        # Radial structure matches surface-base.js, from NASA ring fact tables.
+        angle=-.18;X=x*math.cos(angle)+y*math.sin(angle);Y=-x*math.sin(angle)+y*math.cos(angle);zr=-math.tan(math.radians(65))*Y;rad=np.sqrt(X*X+Y*Y+zr*zr)
+        ra=np.zeros_like(rad);rc=np.zeros((N,N,3));
+        for lo,hi,opacity,color in [(1.23,1.52,.30,[145,135,119]),(1.52,1.95,.86,[221,204,166]),(1.95,2.025,.025,[105,101,96]),(2.025,2.27,.64,[198,182,148]),(2.27,2.36,.035,[195,182,155]),(2.318,2.327,.4,[195,182,155])]:
+            band=(rad>=lo)&(rad<hi);ra[band]=opacity;rc[band]=color
+        bands=.055*np.sin(rad*95)+.025*np.sin(rad*620);ra*=1+bands*.55;rc*= (.95+bands)[...,None]
+        ra[inside&(zr<z)]=0
+        dot=-.42*x+.44*y+.79*zr;shadow=(dot<0)&(dot*dot>(rad*rad-1));rc[shadow]*=.42
+        sa=alpha/255;combined=ra+sa*(1-ra);rgb=(rc*ra[...,None]+rgb*(sa*(1-ra))[...,None])/np.maximum(combined[...,None],1e-9)
+        im=Image.fromarray(np.dstack([rgb,combined*255]).clip(0,255).astype('uint8'),'RGBA')
     im.save(OUT/(name+'.webp'),'WEBP',quality=87,method=6)
     return {'file':name+'.webp','diskFraction':R/(N/2),'kind':'body'}
 
@@ -187,7 +201,7 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('--source',type=Path);ap.add_argument('--catalog-only',action='store_true');a=ap.parse_args()
     data=make_catalog(a.source) if a.source else jsdata(ROOT/'atlas-catalog.js');print('catalog',len(data['stars']),'stars',len(data['galaxies']),'external galaxies',flush=True)
     if a.catalog_only:return
-    cat=jsdata(ROOT/'catalog-data.js');manifest={'version':'atlas-art-0.9.2','assets':{}}
+    cat=jsdata(ROOT/'catalog-data.js');manifest={'version':'atlas-art-1.1','assets':{}}
     for b in cat['bodies']:manifest['assets']['body:'+b['id']]=sphere_asset(b)
     for cls in ['O','B','A','F','G','K','M','D','blackhole']:manifest['assets']['star:'+cls]=star_asset(cls)
     manifest['assets']['galaxy:milkyway']=galaxy_asset('milkyway')

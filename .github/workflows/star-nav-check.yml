@@ -1,0 +1,30 @@
+name: Check Star Navigation
+on:
+  push:
+    paths: ['star-nav/**', 'data/catalog-v11/**', 'scripts/rebuild-catalog-v11.py', '.github/workflows/star-nav-check.yml']
+  pull_request:
+    paths: ['star-nav/**', 'data/catalog-v11/**', 'scripts/rebuild-catalog-v11.py', '.github/workflows/star-nav-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigation-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: star-nav/src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: star-nav/src/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node atlas-validate.mjs
+      - run: node ship-review.mjs
+      - run: npm run build
