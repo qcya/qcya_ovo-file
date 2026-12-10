@@ -58,13 +58,14 @@ def make_catalog(source):
 
 
 def sphere_asset(b):
-    kind=b.get('style','rock');name=b['id'];N=512;R=106 if kind=='saturn' else 192;yy,xx=np.mgrid[:N,:N];x=(xx-N/2)/R;y=-(yy-N/2)/R;rr=x*x+y*y;inside=rr<=1;z=np.sqrt(np.maximum(0,1-rr));k=seed(name)
+    kind=b.get('style','rock');name=b['id'];N=2048 if kind=='saturn' else 512;R=424 if kind=='saturn' else 192;yy,xx=np.mgrid[:N,:N];x=(xx-N/2)/R;y=-(yy-N/2)/R;rr=x*x+y*y;inside=rr<=1;z=np.sqrt(np.maximum(0,1-rr));k=seed(name)
     rubble=name in ['bennu','ryugu']
     if rubble:
         kind='rubble';theta=np.arctan2(y,x);profile=.82+.18*np.exp(-np.abs(y)/.17)
         rough=1+.014*np.sin(theta*19+k%31)+.009*np.sin(theta*31+.2)
         rr=((x/profile)**2+(y/.93)**2)/(rough*rough);inside=rr<=1;z=np.sqrt(np.maximum(0,1-rr))
-    n=noise(x,y,z,k);detail=noise(x*8,y*8,z*8,k+13,4);terrain=noise(x*2,y*2,z*2,k+17,4);rgb=np.zeros((N,N,3));alpha=np.zeros((N,N))
+    if kind!='saturn':n=noise(x,y,z,k);detail=noise(x*8,y*8,z*8,k+13,4);terrain=noise(x*2,y*2,z*2,k+17,4)
+    rgb=np.zeros((N,N,3));alpha=np.zeros((N,N))
     if name=='earth':
         tex=np.asarray(Image.open(ROOT/'assets/earth.jpg').convert('RGB'));h,w=tex.shape[:2];lon=np.arctan2(x,z)+1.3;lat=np.arcsin(np.clip(y,-1,1));u=((lon/(math.tau)+.5)%1*w).astype(int)%w;v=np.clip((.5-lat/math.pi)*h,0,h-1).astype(int);rgb=tex[v,u].astype(float)
         clouds=smooth((noise(x*2.7,y*2.7,z*2.7,k+32,5)-.57)/.16)*.75;rgb=rgb*(1-clouds[...,None])+np.array([235,242,248])*clouds[...,None]
@@ -73,7 +74,14 @@ def sphere_asset(b):
         # Great Red Spot, small storms and the asymmetric cloud belts.
         tex=np.asarray(Image.open(ROOT/'assets/jupiter-cassini.jpg').convert('RGB'));h,w=tex.shape[:2]
         u=(((np.arctan2(x,z)/math.tau+.42)%1)*w).astype(int)%w;v=np.clip((.5-np.arcsin(np.clip(y,-1,1))/math.pi)*h,0,h-1).astype(int);rgb=tex[v,u].astype(float)
-    elif kind in ['jupiter','saturn','icegas','neptune','gas']:
+    elif kind=='saturn':
+        # NASA VTAD model texture, reprojected using the original mesh and UVs.
+        # It is a display texture, not a claimed observational global mosaic.
+        tex=np.asarray(Image.open(ROOT/'assets/saturn-nasa-vtad.jpg').convert('RGB'));h,w=tex.shape[:2]
+        angle=-.18;inclination=math.radians(65);X=x*math.cos(angle)+y*math.sin(angle);Y=-x*math.sin(angle)+y*math.cos(angle)
+        north=Y*math.sin(inclination)+z*math.cos(inclination);front=-Y*math.cos(inclination)+z*math.sin(inclination)
+        u=(((np.arctan2(X,front)/math.tau+.42)%1)*w).astype(int)%w;v=np.clip((.5-np.arcsin(np.clip(north,-1,1))/math.pi)*h,0,h-1).astype(int);rgb=tex[v,u].astype(float)
+    elif kind in ['jupiter','icegas','neptune','gas']:
         warp=noise(x*3,y*3,z*3,k+1)*.25;band=(np.sin(y*53+warp*20)+np.sin(y*121+warp*29)*.25)*.5+.5
         palettes={'jupiter':([119,77,57],[231,215,180]),'saturn':([155,137,88],[242,221,166]),'icegas':([82,157,173],[185,226,224]),'neptune':([23,52,130],[89,142,205]),'gas':([87,90,140],[202,192,209])};a,c=map(np.array,palettes[kind]);f=np.clip(band*.62+terrain*.38,0,1);rgb=a[None,None,:]*(1-f[...,None])+c[None,None,:]*f[...,None]
         if kind=='jupiter':
@@ -132,7 +140,12 @@ def sphere_asset(b):
         dot=-.42*x+.44*y+.79*zr;shadow=(dot<0)&(dot*dot>(rad*rad-1));rc[shadow]*=.42
         sa=alpha/255;combined=ra+sa*(1-ra);rgb=(rc*ra[...,None]+rgb*(sa*(1-ra))[...,None])/np.maximum(combined[...,None],1e-9)
         im=Image.fromarray(np.dstack([rgb,combined*255]).clip(0,255).astype('uint8'),'RGBA')
-    im.save(OUT/(name+'.webp'),'WEBP',quality=87,method=6)
+    if kind=='saturn':
+        # 2048px geometry samples -> 1024px atlas. Filter premultiplied alpha,
+        # preserving clean Cassini gaps without dark fringes or stair steps.
+        im=im.convert('RGBa').resize((1024,1024),Image.Resampling.LANCZOS).convert('RGBA')
+        im.save(OUT/(name+'.webp'),'WEBP',lossless=True,method=6)
+    else:im.save(OUT/(name+'.webp'),'WEBP',quality=87,method=6)
     return {'file':name+'.webp','diskFraction':R/(N/2),'kind':'body'}
 
 
@@ -201,7 +214,7 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('--source',type=Path);ap.add_argument('--catalog-only',action='store_true');a=ap.parse_args()
     data=make_catalog(a.source) if a.source else jsdata(ROOT/'atlas-catalog.js');print('catalog',len(data['stars']),'stars',len(data['galaxies']),'external galaxies',flush=True)
     if a.catalog_only:return
-    cat=jsdata(ROOT/'catalog-data.js');manifest={'version':'atlas-art-1.1','assets':{}}
+    cat=jsdata(ROOT/'catalog-data.js');manifest={'version':'atlas-art-1.1.1','assets':{}}
     for b in cat['bodies']:manifest['assets']['body:'+b['id']]=sphere_asset(b)
     for cls in ['O','B','A','F','G','K','M','D','blackhole']:manifest['assets']['star:'+cls]=star_asset(cls)
     manifest['assets']['galaxy:milkyway']=galaxy_asset('milkyway')

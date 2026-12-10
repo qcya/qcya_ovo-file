@@ -26,7 +26,10 @@ THE SOFTWARE.
 Earth texture: Three.js r170 example asset, examples/textures/planets/earth_atmos_2048.jpg
 https://github.com/mrdoob/three.js/tree/r170/examples/textures/planets
 
-Jupiter texture: NASA/JPL/Space Science Institute, Cassini PIA07782. Planet imagery and ring references: assets/planet-sources.md.
+Jupiter texture: NASA/JPL/Space Science Institute, Cassini PIA07782.
+Saturn texture: NASA Visualization Technology Applications and Development (VTAD), Saturn 3D Model; reprojected using the original model mesh and UV coordinates. Display texture, not a real-time cloud map or a calibrated global observation.
+https://science.nasa.gov/resource/saturn-3d-model/
+Planet imagery and ring references: assets/planet-sources.md.
 
 Celestial catalogue: NASA Exoplanet Archive, JPL satellite/Small-Body Database records, and NADC Chinese asteroid names. Reproducible source snapshots and provenance are checked into the project repository. Surface terrain, bases, future phases, wormholes and warp rules are fictional or simulated. Only reviewed solid solar-system bodies receive surface landing; gas giants and unconfirmed surfaces receive orbital visits.
 

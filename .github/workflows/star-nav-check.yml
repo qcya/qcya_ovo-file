@@ -1,9 +1,9 @@
 name: Check Star Navigation
 on:
   push:
-    paths: ['star-nav/**', 'data/catalog-v11/**', 'scripts/rebuild-catalog-v11.py', '.github/workflows/star-nav-check.yml']
+    paths: ['star-nav/**', '!star-nav/review-v11/**', '!star-nav/validation-v11.json', '!star-nav/*.md', 'data/catalog-v11/**', 'scripts/rebuild-catalog-v11.py', '.github/workflows/star-nav-check.yml']
   pull_request:
-    paths: ['star-nav/**', 'data/catalog-v11/**', 'scripts/rebuild-catalog-v11.py', '.github/workflows/star-nav-check.yml']
+    paths: ['star-nav/**', '!star-nav/review-v11/**', '!star-nav/validation-v11.json', '!star-nav/*.md', 'data/catalog-v11/**', 'scripts/rebuild-catalog-v11.py', '.github/workflows/star-nav-check.yml']
   workflow_dispatch:
 permissions:
   contents: read

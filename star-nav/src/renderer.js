@@ -9,6 +9,7 @@ import { isPointOccluded, isPointInFrontOfCamera } from './celestial-occlusion.j
 import { displayBodyName, displaySystemName } from './catalog-display.js';
 import earthImage from './assets/earth.jpg';
 import jupiterImage from './assets/jupiter-cassini.jpg';
+import saturnImage from './assets/saturn-nasa-vtad.jpg';
 import { canLand } from './landing-policy.js';
 import { createContinuousSphereGeometry, createSurfaceBase, surfaceDescriptor, createSaturnRings, bodyShapeAxes, shapeGeometry, BASE_ORIGIN_OFFSET_KM } from './surface-base.js';
 import { SoftwareRenderer } from './software-renderer.js';
@@ -62,12 +63,13 @@ void main(){
  float detail=fbm(p*350.+uSeed*.01); vec3 col=mix(uColorA,uColorB,smoothstep(.22,.73,terrain));
  if(uType==1.) {col=mix(vec3(.025,.13,.22),col,smoothstep(uSea-.015,uSea+.015,terrain));}
  if(uType==2.) {float band=sin(p.y*70.+fbm(p*9.+uSeed)*8.);col=mix(uColorA,uColorB,band*.36+.5);}
+ if(uType==6.) {float belt=exp(-pow((p.y-.24)/.13,2.));col=mix(vec3(.67,.58,.43),vec3(.81,.72,.56),.65-belt*.12);}
  if(uType==3.) {float cracks=abs(noise3(p*70.+uSeed)-.51);col=mix(uColorA,uColorB,smoothstep(.012,.08,cracks));}
  // Spherical UV reconstruction is shared by the dense port geometry and the
  // opposite hemisphere, so no texture seam is introduced by the adaptive rings.
  vec2 sphereUv=vec2(fract(atan(p.z,-p.x)/6.28318530718+1.),1.-acos(clamp(p.y,-1.,1.))/3.14159265359);
  if(uHasMap>.5) col=texture2D(uMap,sphereUv).rgb;
- col*=.91+detail*.18;
+ if(uType!=6.)col*=.91+detail*.18;
  if(uSurfaceEnabled>.5){
   float distanceKm=length(p-uPortDirection)*uRadiusKm;
   float blend=exp(-pow(distanceKm/max(.001,uDetailRadius),2.));
@@ -170,6 +172,7 @@ export class PlanetRenderer {
   this.hemi=new THREE.HemisphereLight(0xc9e8ff,0x536361,2.0);this.scene.add(this.hemi);this.sun=new THREE.DirectionalLight(0xfff4dd,2.5);this.scene.add(this.sun);this.scene.add(new THREE.AmbientLight(0x91adcb,.35));
   this.glow=basicGlow();this.earthMap=new THREE.TextureLoader().load(earthImage);this.earthMap.colorSpace=THREE.SRGBColorSpace;this.earthMap.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
   this.jupiterMap=new THREE.TextureLoader().load(jupiterImage);this.jupiterMap.colorSpace=THREE.SRGBColorSpace;this.jupiterMap.anisotropy=this.earthMap.anisotropy;this.stellarSurfaces=new Map();
+  this.saturnMap=new THREE.TextureLoader().load(saturnImage);this.saturnMap.colorSpace=THREE.SRGBColorSpace;this.saturnMap.anisotropy=this.earthMap.anisotropy;
   this.ship=createShip();this.scene.add(this.ship);
   this.routeMat=new LineMaterial({color:0x47e5b4,linewidth:3.2,transparent:true,opacity:.92,depthTest:true});this.routeMat.resolution.set(this.width,this.height);
   this.contextLines=new Map();
@@ -199,7 +202,7 @@ export class PlanetRenderer {
  setRecipe(bodyId,recipe){
   const old=this.recipes.get(bodyId);this.recipes.set(bodyId,recipe);
   const p=this.planets.get(bodyId);if(!p)return;
-  const tex=texFromRecipe(recipe);if(tex&&!['earth','jupiter'].includes(p.body.id)){if(p.material.uniforms.uMap.value!==this.earthMap)p.material.uniforms.uMap.value?.dispose?.();p.material.uniforms.uMap.value=tex;p.material.uniforms.uHasMap.value=1;}
+  const tex=['earth','jupiter','saturn'].includes(p.body.id)?null:texFromRecipe(recipe);if(tex){if(p.material.uniforms.uMap.value!==this.earthMap)p.material.uniforms.uMap.value?.dispose?.();p.material.uniforms.uMap.value=tex;p.material.uniforms.uHasMap.value=1;}
   p.recipe=recipe;this.updateMaterial(p);
   // Refine the one spherical surface without replacing geometry or moving bases.
   p.surface=surfaceDescriptor(p.body,recipe,p.radial,p.tangent);p.globe.userData.surface=p.surface;
@@ -209,7 +212,7 @@ export class PlanetRenderer {
  updateMaterial(p){
   const r=p.recipe,u=p.material.uniforms,colors=r.palette||fallbackRecipe(p.body).palette;
   u.uColorA.value.set(colors[0]);u.uColorB.value.set(colors.at(-1));u.uSeed.value=(r.seed%10000)/137;
-  u.uType.value=['earth','ocean'].includes(r.type)?1:r.type==='gas'?2:r.type==='ice'?3:r.type==='lava'?4:0;u.uSea.value=r.seaLevel??.48;
+  u.uType.value=p.body.id==='saturn'?6:['earth','ocean'].includes(r.type)?1:r.type==='gas'?2:r.type==='ice'?3:r.type==='lava'?4:0;u.uSea.value=r.seaLevel??.48;
   const surface=p.surface||surfaceDescriptor(p.body,r,p.radial,p.tangent),inverse=p.globe.quaternion.clone().invert();
   u.uSurfaceEnabled.value=canLand(p.body)?1:0;u.uDetailRadius.value=surface.detailRadius;u.uPortDirection.value.copy(p.radial).applyQuaternion(inverse);u.uPortRight.value.copy(surface.right).applyQuaternion(inverse);u.uPortTangent.value.copy(p.tangent).applyQuaternion(inverse);u.uGroundA.value.set(surface.colorA);u.uGroundB.value.set(surface.colorB);
   p.cloud.material.uniforms.uCover.value=r.cloudCover??0;p.cloud.visible=(r.cloudCover??0)>.01&&!gas(p.body);
@@ -225,7 +228,7 @@ export class PlanetRenderer {
   if(normal.lengthSq()<.1)normal.crossVectors(radial,new THREE.Vector3(.2,.7,1)).normalize();
   const tangent=new THREE.Vector3().crossVectors(normal,radial).normalize();
   const recipe=this.recipes.get(b.id)||fallbackRecipe(b),group=new THREE.Group();
-  const tex=b.id==='earth'?this.earthMap:b.id==='jupiter'?this.jupiterMap:texFromRecipe(recipe);
+  const tex=b.id==='earth'?this.earthMap:b.id==='jupiter'?this.jupiterMap:b.id==='saturn'?this.saturnMap:texFromRecipe(recipe);
   const material=new THREE.ShaderMaterial({vertexShader:PLANET_VERTEX,fragmentShader:PLANET_FRAGMENT,uniforms:{uMap:{value:tex||this.earthMap},uHasMap:{value:tex?1:0},uEarth:{value:b.id==='earth'?1:0},uSeed:{value:0},uType:{value:0},uSea:{value:.48},uLight:{value:new THREE.Vector3(1,1,1)},uColorA:{value:new THREE.Color()},uColorB:{value:new THREE.Color()},uSurfaceEnabled:{value:canLand(b)?1:0},uRadiusKm:{value:b.radius},uDetailRadius:{value:1},uPortDirection:{value:new THREE.Vector3()},uPortRight:{value:new THREE.Vector3()},uPortTangent:{value:new THREE.Vector3()},uGroundA:{value:new THREE.Color()},uGroundB:{value:new THREE.Color()}}});
   const portDirection=new THREE.Vector3(Math.cos(43*Math.PI/180)*Math.cos(100*Math.PI/180),Math.sin(43*Math.PI/180),-Math.cos(43*Math.PI/180)*Math.sin(100*Math.PI/180));
   const geo=canLand(b)?createContinuousSphereGeometry(b.radius,portDirection):new THREE.SphereGeometry(1,128,80);

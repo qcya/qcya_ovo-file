@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {build as bundle} from 'esbuild';
 import {SoftwareRenderer} from '../software-renderer.js';
 import {body} from '../engine.js';
+import {makeRecipe} from '../planet-store.js';
 const surface=await import('../surface-base.js').catch(()=>({}));
 assert.equal(typeof surface.createContinuousSphereGeometry,'function','continuous curved ground is required instead of a finite rectangular patch');
 const {createContinuousSphereGeometry,createSurfaceBase,surfaceDetailWeight,saturnRingProfile,intersectRing,intersectSurface,shapeQuadric,BASE_ORIGIN_OFFSET_KM}=surface;
@@ -74,7 +75,7 @@ assert.ok(Math.abs(ellipseArea/expectedEllipseArea-1)<.01,'the actual Canvas sil
 // a gas giant and an exoplanet whose radius alone could look terrestrial.
 const compiled=await bundle({entryPoints:[new URL('../renderer.js',import.meta.url).pathname],bundle:true,write:false,format:'esm',platform:'node',loader:{'.jpg':'dataurl'}});
 const {PlanetRenderer}=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
-const renderer=Object.create(PlanetRenderer.prototype);Object.assign(renderer,{recipes:new Map(),planets:new Map(),scene:new THREE.Scene(),earthMap:new THREE.Texture(),jupiterMap:new THREE.Texture(),stellarSurfaces:new Map()});
+const renderer=Object.create(PlanetRenderer.prototype);Object.assign(renderer,{recipes:new Map(),planets:new Map(),scene:new THREE.Scene(),earthMap:new THREE.Texture(),jupiterMap:new THREE.Texture(),saturnMap:new THREE.Texture(),stellarSurfaces:new Map()});
 for(const id of ['earth','moon','jupiter','saturn','proxb']){
  const p=renderer.ensurePlanet(body(id)),solid=['earth','moon'].includes(id);
  assert.equal(p.port.children.length>0,solid,id+' base follows the landing policy');
@@ -104,4 +105,10 @@ for(const id of ['bennu','asteroid_99942','moon']){
 }
 const saturn=renderer.planets.get('saturn'),north=new THREE.Vector3(0,1,0).applyQuaternion(saturn.globe.quaternion),ringAxis=new THREE.Vector3(0,0,1).applyQuaternion(saturn.rings.quaternion);
 assert.ok(north.dot(ringAxis)>.999999,'Saturn ring plane is exactly the globe equator');
-console.log(JSON.stringify({passed:true,continuousSpheres:3,noExposedEdges:true,outwardFaces:true,fixedBases:2,ringGap:true,canvasRingOcclusion:true,landingGeometryCases:5,stellarSphere:true,ellipsoidAreaError:Math.abs(ellipseArea/expectedEllipseArea-1),anchoredWorlds:3,worstBaseGapMetres,saturnEquatorAligned:true}));
+assert.equal(saturn.material.uniforms.uMap.value,renderer.saturnMap,'Saturn uses its NASA model texture');
+renderer.setRecipe('saturn',{...makeRecipe(body('saturn')),texture:{width:1,height:1,data:new Uint8Array([255,0,0,255])}});
+assert.equal(saturn.material.uniforms.uMap.value,renderer.saturnMap,'old cached procedural cloud maps cannot restore the woodgrain appearance');
+assert.equal(saturn.material.uniforms.uType.value,6,'Saturn mapped color bypasses the extra high-contrast noise layer');
+assert.match(makeRecipe(body('saturn')).cacheKey,/@vtad-1$/,'only Saturn metadata gets the new appearance cache key');
+assert.equal(makeRecipe(body('earth')).cacheKey,'earth@surface-2@catalog-v11','other cached worlds remain valid');
+console.log(JSON.stringify({passed:true,continuousSpheres:3,noExposedEdges:true,outwardFaces:true,fixedBases:2,ringGap:true,canvasRingOcclusion:true,landingGeometryCases:5,stellarSphere:true,ellipsoidAreaError:Math.abs(ellipseArea/expectedEllipseArea-1),anchoredWorlds:3,worstBaseGapMetres,saturnEquatorAligned:true,saturnModelTexture:true,staleSaturnTextureIgnored:true}));

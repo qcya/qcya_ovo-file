@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "status": "candidate-awaiting-live-visual-review",
+  "status": "saturn-material-refined-awaiting-final-live-review",
   "baselineCommit": "00f7facb4a75b9b4c4debec8e5d8913fb544b804",
   "catalog": {
     "bodies": 846,
@@ -37,8 +37,85 @@
     "saturnRingAxisErrorDegrees": 0
   },
   "browser": {
-    "status": "pending-published-page-validation",
-    "temporaryLocalPreview": "not reachable from browser; no visual result claimed"
+    "status": "V1.1 navigation verified; refined Saturn awaits published browser review",
+    "page": "https://qcya.github.io/qcya_ovo-file/star-nav/",
+    "title": "星际地图 1.1 · 星海号",
+    "browser": "Connected Microsoft Edge",
+    "renderer": "webgl",
+    "viewport": [
+      1291,
+      743
+    ],
+    "verifiedAtUTC": "2026-12-10T18:50:01Z",
+    "scenarios": [
+      {
+        "name": "Earth ground base",
+        "phase": "ready",
+        "heightKm": 0,
+        "gear": 1,
+        "visible": "landing pad, habitat and hangar buildings"
+      },
+      {
+        "name": "Departure while introduction is speaking",
+        "phase": "flight",
+        "previewTimeSeconds": 1,
+        "heightKm": 0.01800000001094304,
+        "introCaptionStillPresent": true
+      },
+      {
+        "name": "Yaoyao-only panel",
+        "voice": "Microsoft Yaoyao - Chinese (Simplified, PRC)",
+        "voiceOptions": 1,
+        "rate": 1.16
+      },
+      {
+        "name": "Jupiter full-globe view",
+        "visible": "cloud bands and Great Red Spot; map grid absent"
+      },
+      {
+        "name": "Jupiter orbital departure",
+        "heightKmRounded": 4518,
+        "speedKmPerSecondRounded": 41.3,
+        "sceneLabel": "木星观测轨道"
+      },
+      {
+        "name": "Saturn orbital arrival",
+        "phase": "arrived",
+        "heightKm": 3763.5979207245546,
+        "gear": 0,
+        "caption": "已抵达土星观测轨道，保持环绕观察，本次导航结束。"
+      },
+      {
+        "name": "Neptune orbital departure",
+        "phase": "ready",
+        "heightKm": 1591.346819688144,
+        "gear": 0,
+        "floatingPadAbsent": true
+      },
+      {
+        "name": "Moon base arrival",
+        "phase": "arrived",
+        "heightKm": 0,
+        "gear": 1,
+        "visible": "ground pad, hangar, antenna tower and solar arrays"
+      },
+      {
+        "name": "Moon far approach",
+        "heightKmRounded": 26000,
+        "visible": "closed body with a continuous approach path, no rectangular surface patch"
+      },
+      {
+        "name": "Chinese named system search",
+        "query": "天苑四",
+        "visible": "one star, one system, confirmed planet b; open navigation status"
+      }
+    ],
+    "consoleErrorsObserved": [],
+    "scopeNotes": [
+      "Right/middle drag conventions validated by 14 handler tests; not reported as a live human feel assessment",
+      "Speech voice availability and lifecycle verified; acoustic quality not assessed",
+      "Observed viewport only; no new mobile viewport claim"
+    ]
   },
   "limitations": [
     "Finite sourced catalogue, not all named Milky Way or Orion Arm bodies",
@@ -46,5 +123,27 @@
     "Exoplanet surfaces remain unconfirmed; orbital visits only",
     "Terrain, future phases, base structures and vessel performance are simulated",
     "Voice requires actual Microsoft Yaoyao availability on the client"
-  ]
+  ],
+  "ci": {
+    "codeCommit": "bd32f3942fb82f8b73db1bc2620b2d2edad6173f",
+    "navigationCheck": {
+      "runId": 48619357833,
+      "conclusion": "success"
+    },
+    "existingHomepageCheck": {
+      "runId": 48619357984,
+      "conclusion": "success"
+    },
+    "pagesDeployment": {
+      "runId": 48619356287,
+      "conclusion": "success"
+    }
+  },
+  "visualRefinement": {
+    "material": "NASA VTAD Saturn 3D Model texture reprojected through original mesh UV",
+    "surfaceAndVisibilityChecks": "passed",
+    "mapAsset": "1024x1024 supersampled lossless WebP",
+    "runtimeTexture": "2048x1024 JPEG",
+    "cache": "atlas-art-1.1.1 / Saturn @vtad-1"
+  }
 }

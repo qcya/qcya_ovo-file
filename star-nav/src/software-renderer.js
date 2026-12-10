@@ -242,9 +242,10 @@ export class SoftwareRenderer {
     // wraps, latitude clamps, and mipmaps were built once with the texture.
     const tex=s.tex,fx=u*tex.width-.5,fy=Math.max(0,Math.min(tex.height-1,v*tex.height-.5)),ix=Math.floor(fx),iy=Math.floor(fy),tx=(ix+tex.width)%tex.width,ty=Math.min(tex.height-1,iy),xx=(tx+1)%tex.width,yy=Math.min(tex.height-1,ty+1),a=(ty*tex.width+tx)*4,bb=(ty*tex.width+xx)*4,c=(yy*tex.width+tx)*4,d=(yy*tex.width+xx)*4,wx=fx-ix,wy=fy-iy,wa=(1-wx)*(1-wy),wb=wx*(1-wy),wc=(1-wx)*wy,wd=wx*wy,T=tex.data;
     r=T[a]*wa+T[bb]*wb+T[c]*wc+T[d]*wd;g=T[a+1]*wa+T[bb+1]*wb+T[c+1]*wc+T[d+1]*wd;b=T[a+2]*wa+T[bb+2]*wb+T[c+2]*wc+T[d+2]*wd;
+   }else if(s.type===6){const belt=Math.exp(-Math.pow((ly-.24)/.13,2));r=224-belt*5;g=210-belt*6;b=183-belt*7;
    }else{let f=sampleField(s.fields.terrain,u*3,v*2);if(s.type===2)f=.5+.32*Math.sin(ly*65+sampleField(s.fields.weather,u*5,v*5)*4);r=s.a[0]*(1-f)+s.b[0]*f;g=s.a[1]*(1-f)+s.b[1]*f;b=s.a[2]*(1-f)+s.b[2]*f;}
    const broad=sampleField(F,u*s.detailU[2],v*s.detailV[2]),medium=mediumWeight>.001?sampleField(F,u*s.detailU[1]+.17,v*s.detailV[1]+.31):.5,fine=fineWeight>.001?sampleField(F,u*s.detailU[0]+.37,v*s.detailV[0]+.71):.5;
-   const detail=1+(broad-.5)*.10+(medium-.5)*.20*mediumWeight+(fine-.5)*.17*fineWeight;
+   const detail=s.type===6?1:1+(broad-.5)*.10+(medium-.5)*.20*mediumWeight+(fine-.5)*.17*fineWeight;
    const diffuse=Math.max(0,normalX*s.light.x+normalY*s.light.y+normalZ*s.light.z),shade=.42+.67*diffuse,rim=Math.pow(1-Math.max(0,-(normalX*dx+normalY*dy+normalZ*dz)),5);
    r*=shade*detail;g*=shade*detail;b*=shade*detail;
    if(s.earth>.5){if(b>r*1.3&&b>g*1.05){r+=4*shade;g+=12*shade;b+=19*shade;}r+=rim*21;g+=rim*48;b+=rim*77;}

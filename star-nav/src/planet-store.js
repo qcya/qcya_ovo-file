@@ -25,10 +25,10 @@ export function makeRecipe(b){
  palette:PALETTES[b.style]||PALETTES[type]||PALETTES.rock,
  seaLevel:type==='ocean'?1:type==='earth'?.51:0,cloudCover:type==='earth'?.37:type==='ocean'?.4:type==='gas'?1:type==='titan'?.7:0,
  roughness:type==='gas'?0:type==='asteroid'?.22:type==='rock'?.35:.16,
- appearanceStatus:b.id==='jupiter'?'NASA/Cassini 全球云层影像 · 2000 年':b.id==='earth'?'地球全球纹理 · 基地周边地貌模拟':b.real?(known?'天体类别已知 · 局部地形模拟':'表面未测绘 · 程序化外观推演'):'小说虚构天体',
+ appearanceStatus:b.id==='saturn'?'NASA VTAD 模型随附纹理 · 展示外观，非实时云层':b.id==='jupiter'?'NASA/Cassini 全球云层影像 · 2000 年':b.id==='earth'?'地球全球纹理 · 基地周边地貌模拟':b.real?(known?'天体类别已知 · 局部地形模拟':'表面未测绘 · 程序化外观推演'):'小说虚构天体',
  arrivalMode:landing.mode,canLand:canLand(b),constraint:landing.mode==='orbit'?landing.reason+'；仅轨道观测，无地面基地':b.id==='lhsb'?'水世界只是可选科学假说，全球海洋未被直接确认':'地形细节、未来基地与航线为模拟；天体固态表面依据见目录来源',
- sources:[...(b.id==='jupiter'?['https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/']:known?['https://science.nasa.gov/solar-system/']:b.real?['https://exoplanetarchive.ipac.caltech.edu/']:[]),...landing.evidence],
- createdAt:null,cacheKey:`${b.id}@${VERSION}@${CATALOG}`};
+ sources:[...(b.id==='saturn'?['https://science.nasa.gov/resource/saturn-3d-model/']:b.id==='jupiter'?['https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/']:known?['https://science.nasa.gov/solar-system/']:b.real?['https://exoplanetarchive.ipac.caltech.edu/']:[]),...landing.evidence],
+ createdAt:null,cacheKey:`${b.id}@${VERSION}@${CATALOG}${b.id==='saturn'?'@vtad-1':''}`};
  return rec;
 }
 export class PlanetStore {
