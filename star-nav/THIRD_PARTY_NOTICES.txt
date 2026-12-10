@@ -1,4 +1,4 @@
-Xinghai Navigation V0.9
+Xinghai Navigation V1.0
 
 Three.js r170: MIT license
 The MIT License

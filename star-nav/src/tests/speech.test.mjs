@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import { NavigatorVoice } from '../speech.js';
+import { VOICE_PREFERENCE_KEY, VOICE_PREVIEW_TEXT, voiceIdentity } from '../voice-catalog.js';
 
 const realTimeout = globalThis.setTimeout;
 const realClearTimeout = globalThis.clearTimeout;
 const realSynth = globalThis.speechSynthesis;
 const realUtterance = globalThis.SpeechSynthesisUtterance;
+const realStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 const localFemale = { name: 'Microsoft Huihui - Chinese (Simplified)', lang: 'zh-CN', localService: true };
 const remoteFemale = { name: 'Microsoft Xiaoxiao Online (Natural)', lang: 'zh-CN', localService: false };
 let passed = 0;
 
-function fixture(voices = [localFemale]) {
+function fixture(voices = [localFemale], { storage = new Map(), storageThrows = false } = {}) {
   let time = 0, serial = 0;
-  const timers = new Map(), listeners = new Map(), captions = [], states = [], busy = [];
+  const timers = new Map(), listeners = new Map(), captions = [], previewCaptions = [], states = [], busy = [], availability = [], voiceLists = [];
   globalThis.setTimeout = (fn, delay) => { const id = ++serial; timers.set(id, { fn, at: time + delay }); return id; };
   globalThis.clearTimeout = id => timers.delete(id);
   const clock = {
@@ -40,12 +42,19 @@ function fixture(voices = [localFemale]) {
   };
   globalThis.speechSynthesis = synth;
   globalThis.SpeechSynthesisUtterance = Utterance;
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem(key) { if (storageThrows) throw Error('storage blocked'); return storage.get(key) ?? null; },
+    setItem(key, value) { if (storageThrows) throw Error('storage blocked'); storage.set(key, String(value)); },
+  } });
   const voice = new NavigatorVoice({
     onCaption: (text, detail) => captions.push({ text, ...detail, time }),
+    onPreviewCaption: (text, detail) => previewCaptions.push({ text, ...detail, time }),
+    onAvailability: detail => availability.push(detail),
+    onVoicesChanged: list => voiceLists.push(list),
     onSpeechState: detail => states.push(detail),
     onBusy: value => busy.push(value),
   });
-  return { voice, synth, captions, states, busy, clock };
+  return { voice, synth, captions, previewCaptions, states, busy, clock, availability, voiceLists, storage };
 }
 
 async function check(name, test) {
@@ -180,6 +189,138 @@ try {
     assert.match(intro, /^准备出发，前往比邻星 b。全程约4.25光年。预计航行342天。/);
     assert.match(voice.stage({ s: { kind: 'near', phaseIndex: 0, body: { style: 'earth' } } }), /离地悬停.*低空前移.*爬升/);
     assert.match(voice.arrival({ b: { name: '木星', style: 'jupiter' } }), /浮空港/);
+    assert.match(voice.intro({ b: { name: 'DX3906（架空演绎）' }, distance: 1, duration: 1 }), /前往DX3906。/);
+  });
+
+  await check('voice lists contain actual Chinese entries only with honest language and gender hints', async () => {
+    const cantonese = { name: 'Sinji', lang: 'zh-HK', localService: true };
+    const unknown = { name: 'Device Chinese', lang: 'zh-CN', localService: true };
+    const english = { name: 'English Alice', lang: 'en-US', localService: true };
+    const { voice, availability } = fixture([remoteFemale, localFemale, localFemale, cantonese, unknown, english]);
+    const list = voice.listVoices();
+    assert.equal(list.length, 4);
+    assert.equal(list.filter(v => v.recommended).length, 1);
+    assert.equal(list.find(v => v.recommended).name, localFemale.name);
+    assert.equal(list.find(v => v.name === 'Sinji').languageLabel, '粤语');
+    assert.equal(list.find(v => v.name === 'Device Chinese').genderHint, 'unknown');
+    assert.equal(availability.at(-1).chineseCount, 4);
+    assert.equal(availability.at(-1).mandarinCount, 3);
+  });
+
+  await check('explicit voice and rate preferences survive reconstruction, invalid choices do not persist', async () => {
+    const first = fixture([localFemale, remoteFemale]);
+    const remoteId = voiceIdentity(remoteFemale);
+    assert.equal(first.voice.selectVoice(remoteId).ok, true);
+    assert.equal(first.voice.voiceName, remoteFemale.name);
+    assert.equal(first.voice.setRate(1.25), 1.25);
+    const saved = first.storage.get(VOICE_PREFERENCE_KEY);
+    assert.deepEqual(first.voice.selectVoice('invented Azure voice'), { ok: false, reason: 'unavailable' });
+    assert.equal(first.storage.get(VOICE_PREFERENCE_KEY), saved);
+    const next = fixture([localFemale, remoteFemale], { storage: first.storage });
+    assert.equal(next.voice.voiceId, remoteId);
+    assert.equal(next.voice.rate, 1.25);
+    assert.equal(next.voice.listVoices().find(v => v.selected).name, remoteFemale.name);
+    assert.equal(next.voice.selectVoice('auto').ok, true);
+    assert.equal(next.voice.voiceName, localFemale.name);
+    assert.equal(next.voice.preferredVoiceId, 'auto');
+    assert.equal(next.voice.rate, 1.25);
+  });
+
+  await check('temporary voice disappearance falls back honestly and restores the saved preference', async () => {
+    const { voice, synth, availability, voiceLists } = fixture([localFemale, remoteFemale]);
+    const remoteId = voiceIdentity(remoteFemale);
+    voice.selectVoice(remoteId);
+    synth.voices = [localFemale]; synth.voicesChanged();
+    assert.equal(voice.voiceName, localFemale.name);
+    assert.equal(voice.preferredVoiceId, remoteId);
+    assert.equal(availability.at(-1).preferredMissing, true);
+    assert.match(availability.at(-1).message, /暂不可用/);
+    synth.voices = [remoteFemale, localFemale]; synth.voicesChanged();
+    assert.equal(voice.voiceId, remoteId);
+    assert.equal(availability.at(-1).preferredMissing, false);
+    assert.equal(voiceLists.at(-1).find(v => v.selected).id, remoteId);
+  });
+
+  await check('audition uses the selected real voice while muted and never replaces navigation captions or preferences', async () => {
+    const { voice, synth, captions, previewCaptions, states } = fixture([localFemale, remoteFemale]);
+    voice.setEnabled(false);
+    const selected = voice.voiceId;
+    const done = voice.preview(voiceIdentity(remoteFemale), { rate: 1.3 });
+    assert.equal(synth.sent.at(-1).voice, remoteFemale);
+    assert.equal(synth.sent.at(-1).rate, 1.3);
+    assert.equal(synth.sent.at(-1).text, VOICE_PREVIEW_TEXT);
+    assert.equal(voice.enabled, false);
+    assert.equal(voice.voiceId, selected);
+    assert.deepEqual(captions, []);
+    assert.deepEqual(previewCaptions, []);
+    synth.start();
+    assert.equal(previewCaptions[0].mode, 'speech');
+    assert.equal(states.at(-1).purpose, 'preview');
+    synth.end();
+    assert.equal((await done).spoken, true);
+    assert.deepEqual(captions, []);
+    assert.equal(voice.enabled, false);
+    assert.equal(voice.rate, 1.16);
+  });
+
+  await check('audition timeout, repeat and navigation restart cannot leak late audio or captions', async () => {
+    const { voice, synth, clock, captions, previewCaptions } = fixture();
+    const old = voice.preview();
+    const lateStart = synth.sent.at(-1).onstart;
+    clock.advance(1200);
+    assert.equal((await old).status, 'start-timeout');
+    assert.equal(synth.cancels, 1);
+    assert.equal(previewCaptions.length, 1);
+    assert.equal(previewCaptions[0].reason, 'start-timeout');
+    const second = voice.preview(undefined, { text: '第二个样音。' });
+    lateStart();
+    assert.equal(previewCaptions.length, 1);
+    const cancelledStart = synth.sent.at(-1).onstart;
+    const navigation = voice.speak('沿轨道切线加速。', { interrupt: true });
+    assert.equal((await second).status, 'cancelled');
+    cancelledStart(); lateStart();
+    assert.equal(previewCaptions.length, 1);
+    synth.start(); synth.end();
+    assert.equal((await navigation).status, 'completed');
+    assert.equal(captions.at(-1).text, '沿轨道切线加速。');
+    assert.equal(voice.busy, false);
+  });
+
+  await check('non-Mandarin Chinese voices require explicit selection and lack of Chinese is explained', async () => {
+    const cantonese = { name: 'Sinji', lang: 'zh-HK', localService: true };
+    const { voice, synth, availability } = fixture([cantonese]);
+    assert.equal(voice.available, false);
+    assert.equal(availability.at(-1).chineseCount, 1);
+    assert.equal(availability.at(-1).mandarinCount, 0);
+    assert.match(availability.at(-1).message, /没有普通话/);
+    assert.equal(voice.selectVoice(voiceIdentity(cantonese)).ok, true);
+    const done = voice.preview(); synth.start(); synth.end();
+    assert.equal((await done).spoken, true);
+    const noChinese = fixture([{ name: 'English', lang: 'en-US', localService: true }]);
+    const missing = await noChinese.voice.preview();
+    assert.equal(missing.status, 'unavailable');
+    assert.equal(noChinese.synth.sent.length, 0);
+    assert.match(noChinese.availability.at(-1).message, /未提供中文语音/);
+    assert.equal(noChinese.previewCaptions[0].mode, 'fallback');
+    assert.deepEqual(noChinese.captions, []);
+  });
+
+  await check('voice and rate changes cancel active playback and restricted storage is harmless', async () => {
+    const { voice, synth, previewCaptions } = fixture([localFemale, remoteFemale], { storageThrows: true });
+    const first = voice.preview();
+    const staleStart = synth.sent.at(-1).onstart;
+    assert.equal(voice.setRate(5), 1.5);
+    assert.equal((await first).status, 'cancelled');
+    staleStart(); assert.deepEqual(previewCaptions, []);
+    assert.equal(voice.setRate('not a rate'), 1.5);
+    assert.equal(voice.setRate(0.1), 0.8);
+    const second = voice.preview();
+    voice.selectVoice(voiceIdentity(remoteFemale));
+    assert.equal((await second).status, 'cancelled');
+    assert.equal(voice.voiceName, remoteFemale.name);
+    const third = voice.preview(); synth.start(); synth.end();
+    assert.equal((await third).status, 'completed');
+    assert.equal(synth.sent.at(-1).rate, 0.8);
   });
   console.log(JSON.stringify({ passed: true, scenarios: passed, captionTiming: 'onstart or explicit fallback', rate: 1.16, startDeadlineMs: 1200 }));
 } finally {
@@ -187,4 +328,6 @@ try {
   globalThis.clearTimeout = realClearTimeout;
   globalThis.speechSynthesis = realSynth;
   globalThis.SpeechSynthesisUtterance = realUtterance;
+  if (realStorageDescriptor) Object.defineProperty(globalThis, 'localStorage', realStorageDescriptor);
+  else delete globalThis.localStorage;
 }

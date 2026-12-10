@@ -4,6 +4,9 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { CAT, pos, sys, gas, LY, AU, near, sampleArc } from './engine.js';
 import { createShip, actuateShip } from './ship-model.js';
+import { shipActuation } from './flight-actuation.js';
+import { isPointOccluded, isPointInFrontOfCamera } from './celestial-occlusion.js';
+import { displayBodyName, displaySystemName } from './catalog-display.js';
 import earthImage from './assets/earth.jpg';
 import { SoftwareRenderer } from './software-renderer.js';
 
@@ -17,12 +20,7 @@ const mixColor=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),clamp(t));
 // Lift first, then introduce an aft thrust component during low translation.
 // Both joins have zero angular rate, so a changing flight label cannot snap
 // the four vector nozzles to a new orientation.
-export function liftNozzleTilt(ascentFraction){
- const degrees=ascentFraction<=.055
-  ?90-10*smooth((ascentFraction-.018)/.037)
-  :80*(1-smooth((ascentFraction-.055)/.223));
- return degrees*Math.PI/180;
-}
+export function liftNozzleTilt(ascentFraction){return shipActuation({ascentFraction,near:true}).tilt;}
 
 // All simulation distances are kilometres. The scene is rebuilt around the current
 // ship origin, then uniformly rescaled. GPU vertices never carry stellar distances.
@@ -203,7 +201,7 @@ function cameraBasis(direction,up){
 
 export class PlanetRenderer {
  constructor(canvas,options={}){
-  this.canvas=canvas;this.options=options;this.width=540;this.height=960;this.recipes=new Map();this.planets=new Map();this.markers=new Map();this._diagnostics={};this.mission=null;
+  this.canvas=canvas;this.options=options;this.width=540;this.height=960;this.recipes=new Map();this.planets=new Map();this.markers=new Map();this._diagnostics={};this.mission=null;this.resetView();
   let gl=null;try{gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})}catch{}
   this.backend=gl?'webgl':'canvas';
   this.renderer=gl?new THREE.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false,logarithmicDepthBuffer:true,powerPreference:'high-performance'}):new SoftwareRenderer({canvas});
@@ -233,7 +231,7 @@ export class PlanetRenderer {
  }
 
  setMission(m){
-  this.mission=m;this.stageKey='';for(const p of this.planets.values())p.group.visible=false;
+  this.mission=m;this.stageKey='';this.resetView();for(const p of this.planets.values())p.group.visible=false;
   this.ensurePlanet(m.a,m.departureTrack);this.ensurePlanet(m.b,m.arrivalTrack);
  }
 
@@ -272,7 +270,7 @@ export class PlanetRenderer {
    const a=geo.attributes.position,portDirection=new THREE.Vector3(Math.cos(43*Math.PI/180)*Math.cos(100*Math.PI/180),Math.sin(43*Math.PI/180),-Math.cos(43*Math.PI/180)*Math.sin(100*Math.PI/180));
    for(let i=0;i<a.count;i++){const v=new THREE.Vector3().fromBufferAttribute(a,i),normal=v.clone().normalize(),blend=1-smooth((normal.dot(portDirection)-.96)/.035),d=.91+.045*Math.sin(v.x*7+recipe.seed)*Math.sin(v.z*6+v.y*4);v.multiplyScalar(1+(d-1)*blend);v.x*=1-.06*blend;v.z*=1-.17*blend;a.setXYZ(i,v.x,v.y,v.z)}geo.computeVertexNormals();
   }
-  const globe=new THREE.Mesh(geo,material);group.add(globe);
+  const globe=new THREE.Mesh(geo,material);globe.userData.celestialBodyId=b.id;group.add(globe);
   // Rotate the map so the fixed port sits over an inland grassland longitude on
   // Earth. Globe, clouds and local terrain retain this one geographic transform.
   const latitude=43*Math.PI/180,longitude=100*Math.PI/180;
@@ -405,6 +403,22 @@ export class PlanetRenderer {
   return pose;
  }
 
+ resetView(){this.userView={yaw:0,pitch:0,zoom:1};}
+ adjustView({yawDelta=0,pitchDelta=0,zoomFactor=1}={}){
+  const v=this.userView;v.yaw=(v.yaw+yawDelta)%(Math.PI*2);v.pitch=clamp(v.pitch+pitchDelta,-.55,1.05);v.zoom=clamp(v.zoom*zoomFactor,.4,5);
+ }
+ applyUserView(pose){
+  const v=this.userView;if(!v||(!v.yaw&&!v.pitch&&v.zoom===1))return pose;
+  const relative=pose.cameraOffset.clone().sub(pose.target),up=pose.up.clone().normalize();
+  relative.applyAxisAngle(up,v.yaw);const side=new THREE.Vector3().crossVectors(up,relative).normalize();
+  relative.applyAxisAngle(side,v.pitch).multiplyScalar(v.zoom);pose.cameraOffset=pose.target.clone().add(relative);pose.dist*=v.zoom;
+  if(pose.body&&pose.radial){
+   const origin=pose.radial.clone().multiplyScalar(pose.body.radius+(pose.height||0)),absolute=origin.clone().add(pose.cameraOffset),minimum=pose.body.radius+.006;
+   if(absolute.length()<minimum)pose.cameraOffset.copy(absolute.normalize().multiplyScalar(minimum).sub(origin));
+  }
+  return pose;
+ }
+
  orbitLine(id){
   if(this.contextLines.has(id))return this.contextLines.get(id);
   const mat=new LineMaterial({color:0x6c8d9f,linewidth:.7,transparent:true,opacity:.2,depthTest:true});mat.resolution.set(this.width,this.height);
@@ -416,24 +430,11 @@ export class PlanetRenderer {
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glow,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));this.markers.set(id,s);this.scene.add(s);return s;
  }
 
- projected(v){const p=v.clone().project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2};}
+ projected(v){const p=v.clone().project(this.camera);return{x:(p.x*.5+.5)*this.width,y:(-.5*p.y+.5)*this.height,visible:isPointInFrontOfCamera(v,this.camera.matrixWorldInverse,this.camera.near)&&p.z>-1&&p.z<1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2};}
 
  layoutLabels(labels,shipScreen){
-  const placed=[],rects=[],top=Math.min(205,this.height*.25),bottom=this.height-210;
-  const shifts=[[0,-23],[-64,0],[64,0],[-70,-32],[70,-32],[-70,32],[70,32],[0,40],[0,-56],[-120,-50],[120,-50],[-120,48],[120,48],[0,76]];
-  const candidates=[...labels].sort((a,b)=>(b.priority||0)-(a.priority||0));
-  for(const label of candidates){
-   if(label.x<0||label.x>this.width||label.y<122||label.y>this.height-130)continue;
-   const w=Math.min(186,Math.max(40,label.text.length*10+18)),h=25;
-   for(const [dx,dy] of shifts){
-    const x=clamp(label.x+dx,w*.5+18,this.width-w*.5-18),y=clamp(label.y+dy,top,bottom);
-    const rect={x:x-w*.5,y:y-h*.5,w,h};
-    if(rects.some(r=>rect.x<r.x+r.w+7&&rect.x+rect.w+7>r.x&&rect.y<r.y+r.h+6&&rect.y+rect.h+6>r.y))continue;
-    if(shipScreen?.visible&&Math.abs(x-shipScreen.x)<w*.5+45&&Math.abs(y-shipScreen.y)<62)continue;
-    rects.push(rect);placed.push({...label,anchorX:label.x,anchorY:label.y,x,y});break;
-   }
-  }
-  return placed;
+  return labels.filter(q=>q.visible&&q.x>-30&&q.x<this.width+30&&q.y>-30&&q.y<this.height+30)
+   .map(q=>({...q,anchorX:q.x,anchorY:q.y,x:q.x+Math.max(20,q.text.length*6+12),y:q.y-18}));
  }
 
  setLine(line,points){
@@ -452,7 +453,7 @@ export class PlanetRenderer {
 
  render(n,options={}){
   if(!n||!this.mission)return null;
-  const overview=!!options.overview,s=n.s,m=n.m,pose=this.getPose(n,overview),scale=Math.max(.001,pose.dist/8),labels=[];
+  const overview=!!options.overview,s=n.s,m=n.m,pose=this.applyUserView(this.getPose(n,overview)),scale=Math.max(.001,pose.dist/8),labels=[];
   this.scale=scale;this.pose=pose;this.current=n;
   this.camera.position.copy(pose.cameraOffset).multiplyScalar(1/scale);this.camera.up.copy(pose.up).normalize();this.camera.lookAt(pose.target.clone().multiplyScalar(1/scale));this.camera.near=1e-6;this.camera.far=1e14;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
   this.stars.position.copy(this.camera.position);this.stars.visible=true;
@@ -485,8 +486,9 @@ export class PlanetRenderer {
    const cameraDistance=star.position.distanceTo(this.camera.position),physicalSize=system.radius/scale*8;
    star.scale.setScalar(Math.max(physicalSize,cameraDistance*.022));
    star.userData.symbol='star';star.userData.symbolColor=system.id==='proxima'?'#ffb296':'#ffe1a7';star.userData.physicalRadius=system.radius/scale;
+   star.userData.celestialBodyId=null;
    const q=this.projected(star.position);const isContext=currentSystem?.id===system.id||system.id===m.A.id||system.id===m.B.id;
-   if(q.visible&&isContext&&atmosphere<.6)labels.push({...q,id:system.id,text:system.id==='sol'?'太阳':system.name.replace('恒星系',''),color:'#ffe3bd',priority:4});
+   if(q.visible&&isContext&&atmosphere<.6)labels.push({...q,id:system.id,text:system.id==='sol'?'太阳':displaySystemName(system).replace('恒星系',''),color:'#ffe3bd',priority:4,occlusionPosition:star.position.clone(),celestialBodyId:null});
    if(navFade<.002||(host.length()/scale>450&&currentSystem?.id!==system.id))continue;
    for(const b of CAT.bodies.filter(b=>b.system===system.id)){
     const center=b===stageBody&&n.relativePosition?vv(n.relativePosition).negate():host.clone().add(vv(pos(b)));
@@ -510,7 +512,8 @@ export class PlanetRenderer {
      const marker=this.marker('planet-symbol-'+b.id,0xaecfe1);marker.position.copy(center).multiplyScalar(1/scale);marker.visible=screenRadius<3.8;
      marker.scale.setScalar(marker.position.distanceTo(this.camera.position)*.014);
      marker.material.opacity=navFade;marker.userData.symbol='planet';marker.userData.symbolColor=gas(b)?'#d9bd91':b.id==='earth'?'#82b6e5':b.style==='mars'?'#d78b67':'#bfcdd6';marker.userData.radiusPixels=3.2;
-     const q=this.projected(marker.position);if(q.visible)labels.push({...q,id:b.id,text:b.name,color:'#c1d8e6',priority:important?5:major?2:1});
+     marker.userData.celestialBodyId=b.id;
+     const q=this.projected(marker.position);if(q.visible)labels.push({...q,id:b.id,text:displayBodyName(b),color:'#c1d8e6',priority:important?5:major?2:1,occlusionPosition:marker.position.clone(),celestialBodyId:b.id});
     }
     if(major&&atmosphere<.1&&pose.dist>AU*.25){
      const radius=b.au*AU,orbitalFade=smooth((Math.log10(pose.dist/AU)+.6)/.7)*navFade;
@@ -523,6 +526,17 @@ export class PlanetRenderer {
     }
    }
   }
+
+  // Resolve visibility after all planet transforms have been updated. Labels
+  // and minimum-size navigation sprites must not shine through foreground
+  // globes merely because their projected centre is inside the viewport.
+  const occluders=[...this.planets.values()].filter(p=>p.group.visible).map(p=>({id:p.body.id,center:p.group.position,radius:p.globe.scale.x}));
+  let occludedLabels=0,occludedSymbols=0;
+  // At stellar distances projected z can round to exactly 1 on either side
+  // of the camera. Test signed view depth before any perspective division.
+  for(const marker of this.markers.values())if(marker.visible&&!isPointInFrontOfCamera(marker.position,this.camera.matrixWorldInverse,this.camera.near))marker.visible=false;
+  for(const marker of this.markers.values())if(marker.visible&&isPointOccluded(this.camera.position,marker.position,occluders,marker.userData.celestialBodyId)){marker.visible=false;occludedSymbols++;}
+  for(let i=labels.length-1;i>=0;i--)if(isPointOccluded(this.camera.position,labels[i].occlusionPosition,occluders,labels[i].celestialBodyId)){labels.splice(i,1);occludedLabels++;}
 
   let path=[],cut=0;
   if(overview){
@@ -542,12 +556,14 @@ export class PlanetRenderer {
    this.gate.visible=true;this.gate.position.copy(vv(n.dir)).multiplyScalar(2);this.gate.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),vv(n.dir).normalize());this.gate.scale.setScalar(.9+.1*Math.sin(n.u*Math.PI));this.route.visible=false;this.trail.visible=false;
   }
   const radial=stageBody?vv(n.relativePosition).normalize():pose.up.clone();let forward=vv(n.dir).normalize();
-  const parked=!!options.preflight||!!options.arrived||n.v<1e-7;
-  let vtol=false,nozzleTilt=0;
+  // Zero speed on the first flight frame is an acceleration boundary, not a
+  // second parking command. Keep prepared lift bays open through that frame.
+  const parked=!!options.preflight||!!options.arrived;
+  let vtol=false,nozzleTilt=0,ascentFraction=1;
   if(stageBody){
    const p=this.ensurePlanet(stageBody,s.arr?m.arrivalTrack:m.departureTrack),height=n.heightKm??pose.height;
    const launchTime=s.arr?s.nearStart-n.dt:s.nearStart+n.dt;
-   const ascentFraction=launchTime/Math.max(s.track.cuts[1],1e-12);
+   ascentFraction=launchTime/Math.max(s.track.cuts[1],1e-12);
    const transition=parked?0:smooth((ascentFraction-.025)/.065);
    let horizontal=forward.clone().addScaledVector(radial,-forward.dot(radial));
    if(horizontal.lengthSq()<1e-7){horizontal.copy(p.tangent);if(s.arr)horizontal.negate();}horizontal.normalize();
@@ -566,7 +582,9 @@ export class PlanetRenderer {
   // height from the actual deployed feet, rather than floating the whole hull.
   const groundClearance=this.ship.userData.geometryMetrics?.landedClearanceUnits??this.ship.userData.groundClearanceUnits??.5445;
   if(stageBody)this.ship.position.addScaledVector(radial,(.015+actualModelScale*groundClearance)/scale);
-  actuateShip(this.ship,{tilt:nozzleTilt,thrust:!parked&&(!s.arr||vtol)&&s.kind!=='jump',brake:!parked&&!vtol&&!!s.arr,altitudeKm:n.heightKm??100,parked,wallTime:options.wallTime||0});
+  const coasting=s.kind==='near'&&(s.arr?s.phaseIndex===2:s.phaseIndex===1);
+  const actuation=shipActuation({ascentFraction,near:!!stageBody,arriving:!!s.arr,parked,coasting,jump:s.kind==='jump',prepareLift:options.prepareLift||0,landingStow:options.landingStow??1,arrived:!!options.arrived,altitudeKm:n.heightKm??100,wallTime:options.wallTime||0});
+  actuateShip(this.ship,actuation);nozzleTilt=actuation.tilt;vtol=actuation.liftThrust>.01;
   this.ship.visible=!overview;
 
   this.renderer.render(this.scene,this.camera);
@@ -575,7 +593,7 @@ export class PlanetRenderer {
   const velocityScreen=this.projected(this.ship.position.clone().addScaledVector(vv(n.dir).normalize(),physicalSize/scale));
   const a=new THREE.Vector2(noseScreen.x-shipScreen.x,noseScreen.y-shipScreen.y),b=new THREE.Vector2(velocityScreen.x-shipScreen.x,velocityScreen.y-shipScreen.y);
   const screenHeadingDot=a.lengthSq()>1e-9&&b.lengthSq()>1e-9?a.normalize().dot(b.normalize()):null;
-  this._diagnostics={renderer:this.backend,headingDot,screenHeadingDot,vtol,nozzleTiltDegrees:nozzleTilt*180/Math.PI,visibleCelestialSymbols:labels.length,parked,phase:n.phase,heightKm:n.heightKm,cameraDistanceKm:pose.dist,renderScaleKm:scale,surfaceType:stageBody?(this.recipes.get(stageBody.id)||fallbackRecipe(stageBody)).type:null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles};
+  this._diagnostics={renderer:this.backend,headingDot,screenHeadingDot,vtol,nozzleTiltDegrees:nozzleTilt*180/Math.PI,liftDeploy:actuation.liftDeploy,liftThrust:actuation.liftThrust,mainThrust:actuation.mainThrust,gearDeploy:actuation.gearDeploy,coasting,occludedLabels,occludedSymbols,visibleCelestialSymbols:labels.length,parked,phase:n.phase,heightKm:n.heightKm,cameraDistanceKm:pose.dist,renderScaleKm:scale,surfaceType:stageBody?(this.recipes.get(stageBody.id)||fallbackRecipe(stageBody)).type:null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles};
   return {labels:this.layoutLabels(labels,shipScreen),shipScreen,noseScreen,headingDot,screenHeadingDot,heightKm:n.heightKm,...this._diagnostics};
  }
 

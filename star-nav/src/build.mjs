@@ -11,5 +11,5 @@ const html=(await readFile('index.html','utf8')).replace('./app-v07.js',`./${app
 await writeFile('dist/index.html',html);
 await cp('assets/atlas','dist/assets/atlas',{recursive:true});
 const license=await readFile('node_modules/three/LICENSE','utf8');
-await writeFile('dist/THIRD_PARTY_NOTICES.txt','Xinghai Navigation V0.9\n\nThree.js r170: MIT license\n'+license+'\nEarth texture: Three.js r170 example asset, examples/textures/planets/earth_atmos_2048.jpg\nhttps://github.com/mrdoob/three.js/tree/r170/examples/textures/planets\n\nCelestial catalogue: approximate retained V0.6 sample; NASA Solar System and Exoplanet Archive are reference sources. Surface terrain, ports, future phases, wormholes and warp rules are fictional or simulated.\n\nExtended atlas catalogue and generated visual references: see assets/atlas/ATTRIBUTION.md.\n');
-console.log('Built V0.9 static distribution.');
+await writeFile('dist/THIRD_PARTY_NOTICES.txt','Xinghai Navigation V1.0\n\nThree.js r170: MIT license\n'+license+'\nEarth texture: Three.js r170 example asset, examples/textures/planets/earth_atmos_2048.jpg\nhttps://github.com/mrdoob/three.js/tree/r170/examples/textures/planets\n\nCelestial catalogue: approximate retained V0.6 sample; NASA Solar System and Exoplanet Archive are reference sources. Surface terrain, ports, future phases, wormholes and warp rules are fictional or simulated.\n\nExtended atlas catalogue and generated visual references: see assets/atlas/ATTRIBUTION.md.\n');
+console.log('Built V1.0 static distribution.');

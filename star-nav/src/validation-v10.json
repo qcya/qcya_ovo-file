@@ -1,0 +1,192 @@
+{
+  "version": "1.0.0",
+  "verified_date": "2026-12-10",
+  "date_timezone": "Asia/Singapore",
+  "status": "release-build-verified",
+  "automated": {
+    "trajectory": {
+      "command": "node tests/engine.test.mjs",
+      "passed": true,
+      "routes": 8,
+      "direction_samples": 12616,
+      "minimum_direction_cosine": 0.999999999134261,
+      "maximum_join_gap_km": 0,
+      "maximum_display_speed_relative_jump": 0.0002289419634617386
+    },
+    "departure_arrival": {
+      "command": "node tests/flight-v09.test.mjs",
+      "passed": true,
+      "round_trip_routes": 118,
+      "hover_height_m": 17.9999999991,
+      "low_translation_m": 180.00050853,
+      "maximum_below_surface_roundoff_km": 2.91e-11
+    },
+    "actuators": {
+      "command": "node tests/flight-actuation-v10.test.mjs",
+      "passed": true,
+      "destinations": 59,
+      "continuous_samples": 10001,
+      "maximum_state_step": 0.0021428513,
+      "lift_vector_limit_deg": 35,
+      "cruise_lift_bays": "closed",
+      "cruise_gear": "stowed"
+    },
+    "celestial_visibility": {
+      "command": "node tests/celestial-visibility-v10.test.mjs",
+      "passed": true,
+      "occlusion_cases": 8,
+      "back_hemisphere_rounding_cases": 2,
+      "coasting_phases": 2,
+      "departure_burn_preserved": true,
+      "arrival_braking_preserved": true,
+      "planet_buffer": [
+        256,
+        160
+      ],
+      "fractional_limb_pixels": 220,
+      "coverage_levels": 17,
+      "projected_area_relative_error": 0.00007869318280118165
+    },
+    "speech": {
+      "command": "node tests/speech.test.mjs",
+      "passed": true,
+      "cases": 16,
+      "scope": [
+        "onstart caption timing",
+        "late-event cancellation",
+        "startup deadline fallback",
+        "actual-device voice list",
+        "selection persistence",
+        "missing voice recovery",
+        "preview independent of mute and navigation captions",
+        "dialect-aware auto selection",
+        "denied localStorage"
+      ]
+    },
+    "ship_geometry": {
+      "command": "node ship-review.mjs",
+      "passed": true,
+      "closed_pressure_hull": true,
+      "forward": "+Z",
+      "up": "+Y",
+      "hover_exhaust": [
+        0,
+        -1,
+        0
+      ],
+      "main_exhaust": [
+        0,
+        0,
+        -1
+      ],
+      "max_lift_angle_deg": 35,
+      "lift_bays": 4,
+      "independent_aft_engines": 2,
+      "triangles": {
+        "parked": 2500,
+        "hover": 3732,
+        "cruise": 2388
+      }
+    },
+    "atlas": {
+      "command": "node atlas-validate.mjs",
+      "passed": true,
+      "details": "atlas-validation-v1.json",
+      "true_xyz_projection": true,
+      "finite_galaxy_thickness": true,
+      "right_drag_rotates": true,
+      "left_drag_pans": true,
+      "label_pixel_size": 12,
+      "collision_label_relocation": false,
+      "solar_default_planets": 8
+    }
+  },
+  "browser": {
+    "environment": "Cloud Chromium; Canvas fallback because WebGL unavailable; no Chinese Web Speech voice installed",
+    "layouts": [
+      {
+        "width": 1366,
+        "height": 936,
+        "kind": "desktop full viewport",
+        "passed": true
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "kind": "desktop iframe viewport",
+        "passed": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "kind": "phone portrait iframe viewport",
+        "passed": true
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "kind": "phone landscape iframe viewport",
+        "passed": true
+      }
+    ],
+    "passed": [
+      "opens to universe map by default without fullscreen activation",
+      "map rotation toggle plus actual pointer drag changes the view to near edge-on",
+      "galaxy points preserve finite thickness in side view",
+      "neighbor-galaxy scale displays 88 galaxies within view out of 109 catalog entries",
+      "zoom retains 12px text and fixed object-relative label offsets",
+      "Solar System starts with Sun and eight planets; minor-body layers are opt-in",
+      "Hadar search finds Chinese display name 马腹一",
+      "DX3906 is displayed without parenthetical suffix",
+      "Earth and Bennu close zoom fit the whole body within usable viewport",
+      "Bennu search, selection, Earth-to-Bennu route planning and departure succeed",
+      "flight drag adjusts camera and restore-follow returns to tracked camera",
+      "parked, hover and orbital ship appearances visually inspected",
+      "20-second Earth orbit has closed lift bays, stowed gear and zero main thrust",
+      "Sun and Mercury labels are hidden behind the foreground Earth",
+      "55 Cnc and DX3906 behind-camera phantom sprites disappear in the corrected 20-second orbit frame",
+      "voice panel accurately reports unavailable Chinese voices and keeps captions usable"
+    ],
+    "orbit_frame": {
+      "time_seconds": 20,
+      "height_km": 411.7647058825314,
+      "heading_dot": 1,
+      "screen_heading_dot": 1,
+      "lift_deploy": 0,
+      "lift_thrust": 0,
+      "main_thrust": 0,
+      "gear_deploy": 0
+    },
+    "performance_examples": {
+      "map_initial_cpu_ms": 31.1,
+      "map_rotated_cpu_ms": 16,
+      "map_solar_cpu_ms": 5.1,
+      "map_neighbors_cpu_ms": 3.6,
+      "orbit_frame_cpu_ms": 11.6,
+      "orbit_animation_callback_interval_ms": 125.87,
+      "interpretation": "CPU timings are observed samples, not certified frame rates. Cloud animation callbacks were throttled and variable."
+    },
+    "not_claimed": [
+      "physical-phone hardware verification",
+      "WebGL runtime visual verification or frame-rate certification",
+      "listening to an actual installed Chinese female voice",
+      "an uninterrupted full Earth-to-Bennu run after final build"
+    ]
+  },
+  "catalog": {
+    "real_hyg_stars": 2488,
+    "galaxies_including_milky_way": 109,
+    "route_systems": 9,
+    "route_bodies": 60,
+    "fictional_route_bodies": 1,
+    "chinese_name_aliases": 281,
+    "generated_galaxy_appearance_points": 66000,
+    "appearance_points_are_measured_stars": false
+  },
+  "limitations": [
+    "Web Speech voices depend on browser and operating system; Azure cloud TTS is researched but not integrated.",
+    "Atlas whole-body images are cached recognition illustrations; flight uses separately rendered 3D bodies.",
+    "Fictional wormholes, warp corridors and performance are simulation rules, not engineering flight dynamics.",
+    "The catalog is a curated subset and does not represent every star or galaxy."
+  ]
+}

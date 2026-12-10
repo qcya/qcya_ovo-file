@@ -1,10 +1,21 @@
 import * as THREE from 'three';
+import { isPointOccluded, isPointInFrontOfCamera } from './celestial-occlusion.js';
 
 const V=a=>new THREE.Vector3().fromArray(a);
 const clip=x=>Math.max(0,Math.min(1,x));
 const colorRGB=c=>{const rgb=c.clone().convertLinearToSRGB();return[rgb.r*255,rgb.g*255,rgb.b*255]};
 const rgba=(c,a=1)=>`rgba(${c.map(v=>Math.max(0,Math.min(255,Math.round(v)))).join(',')},${a})`;
 const smooth=x=>{x=clip(x);return x*x*(3-2*x)};
+
+// The perspective silhouette is a conic. Its signed distance, measured in
+// sample pixels, gives continuous pixel coverage at the limb; interior pixels
+// retain one ray sample. This avoids increasing the whole planet buffer.
+export function sphereEdgeCoverage(cx,cy,cz,bound,px,py,stepX,stepY){
+ const dot=cx*px+cy*py-cz;
+ const f=dot*dot-bound*(px*px+py*py+1);
+ const gradient=Math.hypot((2*dot*cx-2*bound*px)*stepX,(2*dot*cy-2*bound*py)*stepY);
+ return gradient>1e-15?clip(.5+f/gradient):(f>=0?1:0);
+}
 
 // Fixed, periodic multiscale fields are generated once, then sampled in world
 // kilometres. Zooming changes sampling density, never the underlying terrain.
@@ -88,7 +99,7 @@ export class SoftwareRenderer {
    if(obj.material?.uniforms?.uEarth){
     const center=new THREE.Vector3().setFromMatrixPosition(obj.matrixWorld),scale=new THREE.Vector3(),rotation=new THREE.Quaternion();obj.matrixWorld.decompose(new THREE.Vector3(),rotation,scale);
     const surface=obj.parent.children.find(x=>x.userData?.surface),ground=surface?.visible?surface:null,cloud=obj.parent.children.find(x=>x.material?.uniforms?.uCover&&x.visible);
-    const u=obj.material.uniforms;spheres.push({object:obj,center,radius:scale.x,radiusKm:surface?.userData.surface.radius||6371,rotationInv:rotation.invert(),pixels:u.uHasMap.value>.5?this.texturePixels(u.uMap.value):null,seed:u.uSeed.value,type:u.uType.value,earth:u.uEarth.value,light:u.uLight.value.clone().normalize(),a:colorRGB(u.uColorA.value),b:colorRGB(u.uColorB.value),fields:this.surfaceField(u.uSeed.value),cloudCover:cloud?.material.uniforms.uCover.value||0,ground:ground?{...ground.userData.surface,opacity:ground.material.opacity}:null});
+    const u=obj.material.uniforms;spheres.push({id:obj.userData.celestialBodyId,object:obj,center,radius:scale.x,radiusKm:surface?.userData.surface.radius||6371,rotationInv:rotation.invert(),pixels:u.uHasMap.value>.5?this.texturePixels(u.uMap.value):null,seed:u.uSeed.value,type:u.uType.value,earth:u.uEarth.value,light:u.uLight.value.clone().normalize(),a:colorRGB(u.uColorA.value),b:colorRGB(u.uColorB.value),fields:this.surfaceField(u.uSeed.value),cloudCover:cloud?.material.uniforms.uCover.value||0,ground:ground?{...ground.userData.surface,opacity:ground.material.opacity}:null});
    }else if(!obj.material?.isShaderMaterial&&obj.material?.opacity!==0)meshes.push(obj);
   });
   // Read-only diagnostics expose real fallback costs without changing the
@@ -96,7 +107,7 @@ export class SoftwareRenderer {
   const starsStart=performance.now();
   // Background points use the same inertial directions as the WebGL scene.
   for(const obj of stars){const a=obj.geometry.attributes.position,c=obj.geometry.attributes.color;ctx.globalAlpha=obj.material.opacity;
-   for(let i=0;i<a.count;i++){const p=new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(obj.matrixWorld),q=project(p);if(q.z<1&&q.z>-1&&q.x>0&&q.x<width&&q.y>0&&q.y<height){const alpha=c?c.getX(i):.8;ctx.fillStyle=`rgba(204,225,245,${alpha})`;const r=i%11===0?1:.55;ctx.fillRect(q.x,q.y,r,r)}}
+   for(let i=0;i<a.count;i++){const p=new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(obj.matrixWorld);if(!isPointInFrontOfCamera(p,camera.matrixWorldInverse,camera.near))continue;const q=project(p);if(q.z<1&&q.z>-1&&q.x>0&&q.x<width&&q.y>0&&q.y<height){const alpha=c?c.getX(i):.8;ctx.fillStyle=`rgba(204,225,245,${alpha})`;const r=i%11===0?1:.55;ctx.fillRect(q.x,q.y,r,r)}}
   }ctx.globalAlpha=1;
   const starsMs=performance.now()-starsStart,planetStart=performance.now();
   this.drawPlanets(spheres,camera,vp,width,height,bg);
@@ -105,17 +116,13 @@ export class SoftwareRenderer {
   this.planetQualityFrames=(this.planetQualityFrames||0)+1;
   if(this.planetQualityFrames>12&&this.planetCostEMA>30&&(this.planetSampleWidth||256)>224){this.planetSampleWidth=224;this.planetQualityFrames=0;}
   else if(this.planetQualityFrames>180&&this.planetCostEMA<17&&this.planetSampleWidth===224){this.planetSampleWidth=256;this.planetQualityFrames=0;}
-  const occluded=p=>{
-   const d=p.clone().sub(cam),distance=d.length();d.multiplyScalar(1/Math.max(distance,1e-12));
-   for(const s of spheres){const oc=cam.clone().sub(s.center),b=oc.dot(d),disc=b*b-oc.lengthSq()+s.radius*s.radius;if(disc>0){const hit=-b-Math.sqrt(disc);if(hit>0&&hit<distance-s.radius*.0002)return true}}
-   return false;
-  };
+  const occluded=(p,ignoreId=null)=>isPointOccluded(cam,p,spheres,ignoreId);
   // Navigation symbols retain a minimum readable angular size. Their position
   // remains the real projected celestial coordinate; a star's disk also shrinks
   // with distance instead of using an unchanging five-pixel sprite.
   const cameraRight=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
   for(const sprite of sprites){
-   const p=new THREE.Vector3().setFromMatrixPosition(sprite.matrixWorld),q=project(p);if(q.z>1||q.z<-1||q.x<-80||q.x>width+80||q.y<-80||q.y>height+80||occluded(p))continue;
+   const p=new THREE.Vector3().setFromMatrixPosition(sprite.matrixWorld);if(!isPointInFrontOfCamera(p,camera.matrixWorldInverse,camera.near))continue;const q=project(p);if(q.z>1||q.z<-1||q.x<-80||q.x>width+80||q.y<-80||q.y>height+80||occluded(p,sprite.userData.celestialBodyId))continue;
    ctx.globalAlpha=sprite.material.opacity??1;
    if(sprite.userData.symbol==='planet'){
     const r=sprite.userData.radiusPixels||3.2;ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.fillStyle=sprite.userData.symbolColor||'#b5ccdd';ctx.fill();ctx.strokeStyle='rgba(210,232,244,.4)';ctx.lineWidth=.8;ctx.stroke();
@@ -180,7 +187,7 @@ export class SoftwareRenderer {
   const image=this.planetImage,data=image.data,cm=camera.matrixWorld.elements,origin=camera.position,tan=Math.tan(camera.fov*Math.PI/360),aspect=camera.aspect;data.fill(0);
   const rayKey=`${bw}/${bh}/${camera.fov}/${aspect}`;
   if(this.rayCache?.key!==rayKey){const rays=new Float64Array(bw*bh*3);for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const px=((x+.5)/bw*2-1)*tan*aspect,py=(1-(y+.5)/bh*2)*tan,n=1/Math.hypot(px,py,1),i=(y*bw+x)*3;rays[i]=px*n;rays[i+1]=py*n;rays[i+2]=-n;}this.rayCache={key:rayKey,rays};}
-  const rays=this.rayCache.rays;
+  const rays=this.rayCache.rays,stepX=2*tan*aspect/bw,stepY=-2*tan/bh,angularPixel=Math.max(Math.abs(stepX),Math.abs(stepY));
   const prepared=spheres.map(s=>{
    const oc=origin.clone().sub(s.center),q=s.rotationInv,D=oc.length(),view=s.center.clone().applyMatrix4(camera.matrixWorldInverse),z=-view.z;
    if(z+s.radius<=0)return null;
@@ -194,16 +201,26 @@ export class SoftwareRenderer {
    const pixelRadius=s.radius/Math.max(D,1e-9)*bh/(2*tan),lod=s.pixels?Math.max(0,Math.floor(Math.log2(s.pixels.width/Math.max(1,Math.PI*2*pixelRadius)))):0;
    const tex=s.pixels?(s.pixels.levels?.[Math.min(lod,s.pixels.levels.length-1)]||s.pixels):null;
    const groundA=s.ground?.type==='earth'?[77,105,60]:s.ground?.type==='ocean'?[21,65,87]:s.a,groundB=s.ground?.type==='earth'?[141,143,90]:s.ground?.type==='ocean'?[43,101,122]:s.b;
-   return{...s,oc,bound:oc.lengthSq()-s.radius*s.radius,qx:q.x,qy:q.y,qz:q.z,qw:q.w,tex,minX,maxX,minY,maxY,kmPixelFactor:s.radiusKm/s.radius*2*tan/bh,groundA,groundB,gasBright:s.b.map((q,j)=>q*.55+background[j]*.22+255*.23),gasShadow:s.a.map((q,j)=>q*.45+background[j]*.55),cloudMask:s.cloudCover>.01?this.cloudField(s.fields,s.cloudCover):null,detailU:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*2*s.radiusKm/km))),detailV:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*s.radiusKm/km)))};
+   return{...s,oc,view,bound:oc.lengthSq()-s.radius*s.radius,edgeBand:3*D*s.radius*angularPixel,qx:q.x,qy:q.y,qz:q.z,qw:q.w,tex,minX,maxX,minY,maxY,kmPixelFactor:s.radiusKm/s.radius*2*tan/bh,groundA,groundB,gasBright:s.b.map((q,j)=>q*.55+background[j]*.22+255*.23),gasShadow:s.a.map((q,j)=>q*.45+background[j]*.55),cloudMask:s.cloudCover>.01?this.cloudField(s.fields,s.cloudCover):null,detailU:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*2*s.radiusKm/km))),detailV:[2,40,800].map(km=>Math.max(1,Math.round(Math.PI*s.radiusKm/km)))};
   }).filter(Boolean);
   if(!prepared.length)return;
   const firstY=Math.min(...prepared.map(s=>s.minY)),lastY=Math.max(...prepared.map(s=>s.maxY)),firstX=Math.min(...prepared.map(s=>s.minX)),lastX=Math.max(...prepared.map(s=>s.maxX));
   for(let y=firstY;y<=lastY;y++)for(let x=firstX;x<=lastX;x++){
    const ri=(y*bw+x)*3,rx=rays[ri],ry=rays[ri+1],rz=rays[ri+2],dx=cm[0]*rx+cm[4]*ry+cm[8]*rz,dy=cm[1]*rx+cm[5]*ry+cm[9]*rz,dz=cm[2]*rx+cm[6]*ry+cm[10]*rz;
-   let hit=null,dist=Infinity;
-   for(const s of prepared){if(x<s.minX||x>s.maxX||y<s.minY||y>s.maxY)continue;const b=s.oc.x*dx+s.oc.y*dy+s.oc.z*dz,discriminant=b*b-s.bound;if(discriminant<0)continue;let t=-b-Math.sqrt(discriminant);if(t<0)t=-b+Math.sqrt(discriminant);if(t>0&&t<dist){dist=t;hit=s}}
+   let hit=null,dist=Infinity,hitCoverage=1,edgeMiss=false;
+   for(const s of prepared){
+    if(x<s.minX||x>s.maxX||y<s.minY||y>s.maxY)continue;
+    const b=s.oc.x*dx+s.oc.y*dy+s.oc.z*dz,discriminant=b*b-s.bound;
+    if(discriminant<-s.edgeBand)continue;
+    let coverage=1;
+    if(discriminant<s.edgeBand)coverage=sphereEdgeCoverage(s.view.x,s.view.y,s.view.z,s.bound,rx/-rz,ry/-rz,stepX,stepY);
+    if(coverage<=0)continue;
+    const root=Math.sqrt(Math.max(0,discriminant));let t=-b-root;if(t<0)t=-b+root;
+    if(t>0&&t<dist){dist=t;hit=s;hitCoverage=coverage;edgeMiss=discriminant<0;}
+   }
    if(!hit)continue;
-   const s=hit,nx=(s.oc.x+dx*dist)/s.radius,ny=(s.oc.y+dy*dist)/s.radius,nz=(s.oc.z+dz*dist)/s.radius;
+   const s=hit;let nx=(s.oc.x+dx*dist)/s.radius,ny=(s.oc.y+dy*dist)/s.radius,nz=(s.oc.z+dz*dist)/s.radius;
+   if(edgeMiss){const inv=1/Math.hypot(nx,ny,nz);nx*=inv;ny*=inv;nz*=inv;}
    const kmPerPixel=dist*s.kmPixelFactor,fineWeight=1-smooth((kmPerPixel-.002)/.075),mediumWeight=1-smooth((kmPerPixel-.15)/2.8),F=s.fields.terrain,W=s.fields.weather;
    // At the launch site, fully opaque local terrain replaces the global globe.
    // Do not evaluate an invisible globe texture, spherical UV or detail stack
@@ -214,7 +231,7 @@ export class SoftwareRenderer {
      const field=sampleField(F,tx/12,tz/12),small=sampleField(F,tx/.9+.13,tz/.9+.43),grain=fineWeight>.001?sampleField(F,tx/.08+.47,tz/.08+.81):.5,coverage=clip(.36+field*.42),relief=.88+small*.14+(grain-.5)*.055*fineWeight,a=s.groundA,z=s.groundB;
      let r=(a[0]*(1-coverage)+z[0]*coverage)*relief,g=(a[1]*(1-coverage)+z[1]*coverage)*relief,b=(a[2]*(1-coverage)+z[2]*coverage)*relief;
      if(ground.type==='gas'){const softness=.22+sampleField(W,tx/9,tz/5)*.63,bright=s.gasBright,shadow=s.gasShadow;r=shadow[0]*(1-softness)+bright[0]*softness;g=shadow[1]*(1-softness)+bright[1]*softness;b=shadow[2]*(1-softness)+bright[2]*softness;}
-     const fog=smooth((dist*R/s.radius-3)/32)*.69,i=(y*bw+x)*4;data[i]=r*(1-fog)+background[0]*fog;data[i+1]=g*(1-fog)+background[1]*fog;data[i+2]=b*(1-fog)+background[2]*fog;data[i+3]=255;continue;
+     const fog=smooth((dist*R/s.radius-3)/32)*.69,i=(y*bw+x)*4;data[i]=r*(1-fog)+background[0]*fog;data[i+1]=g*(1-fog)+background[1]*fog;data[i+2]=b*(1-fog)+background[2]*fog;data[i+3]=255*hitCoverage;continue;
     }
    }
    const ix=s.qw*nx+s.qy*nz-s.qz*ny,iy=s.qw*ny+s.qz*nx-s.qx*nz,iz=s.qw*nz+s.qx*ny-s.qy*nx,iw=-s.qx*nx-s.qy*ny-s.qz*nz;
@@ -250,7 +267,7 @@ export class SoftwareRenderer {
     const mask=sampleField(s.cloudMask,u,v),cloudDetail=mediumWeight>.001&&mask>.001?sampleField(W,u*s.detailU[1],v*s.detailV[1]):.5,alpha=mask*.59*(s.earth>.5?.22:1),illum=.32+.68*diffuse,white=232+(cloudDetail-.5)*28*mediumWeight;
     r=r*(1-alpha)+white*illum*alpha;g=g*(1-alpha)+(white+5)*illum*alpha;b=b*(1-alpha)+(white+12)*illum*alpha;
    }
-   const i=(y*bw+x)*4;data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255;
+   const i=(y*bw+x)*4;data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255*hitCoverage;
   }
   this.bufferContext.putImageData(image,0,0);this.context.imageSmoothingEnabled=true;this.context.drawImage(this.buffer,0,0,width,height);
  }

@@ -1,16 +1,20 @@
 // Device speech only. Voice identity is reported honestly; Web Speech does not
 // expose a reliable gender field or promise the same voices on every device.
+import { displayBodyName } from './catalog-display.js';
+import { DEFAULT_VOICE_RATE, VOICE_PREFERENCE_KEY, VOICE_PREVIEW_TEXT,
+  isChineseVoice, isMandarinVoice, voiceIdentity, voiceGenderHint,
+  voiceLanguageLabel, voiceScore, normalizeVoiceRate } from './voice-catalog.js';
+
 const AU_KM = 149597870.7;
 const LY_KM = 9460730472580.8;
 const DAY_S = 86400;
 const YEAR_S = 31557600;
 const GAS_STYLES = new Set(['jupiter', 'saturn', 'icegas', 'neptune', 'gas']);
-const SPEECH_RATE = 1.16;
 const START_DEADLINE_MS = 1200;
 const number = (value, digits = 1) => Number(value).toLocaleString('zh-CN', {
   useGrouping: false, maximumFractionDigits: digits,
 });
-const bodyName = body => String(body?.name || '目的地');
+const bodyName = body => displayBodyName(body) || '目的地';
 const isGas = body => GAS_STYLES.has(body?.style);
 
 function distanceText(km, sameSystem = false) {
@@ -42,42 +46,37 @@ function durationText(seconds) {
   return `${Math.max(1, Math.round(seconds))}秒`;
 }
 
-function voiceScore(voice) {
-  const lang = String(voice.lang || '').replaceAll('_', '-').toLowerCase();
-  const name = String(voice.name || '');
-  // zh-HK/zh-MO and yue voices are not silently selected as Mandarin.
-  if (!/^cmn(?:-|$)/.test(lang) && !/^zh(?:$|-(?:cn|tw|sg|hans|hant)(?:-|$))/.test(lang)) return -1;
-  let score = /^(zh-cn|zh-hans|cmn-cn|zh-sg)/.test(lang) ? 100 : 50;
-  if (/晓晓|xiaoxiao/i.test(name)) score += 160;
-  else if (/晓艺|xiaoyi/i.test(name)) score += 150;
-  else if (/婷婷|tingting/i.test(name)) score += 140;
-  else if (/慧慧|huihui/i.test(name)) score += 130;
-  else if (/google.*(?:普通话|mandarin|putonghua|中国大陆)/i.test(name)) score += 120;
-  if (/natural|neural|自然/i.test(name)) score += 20;
-  // Installed voices avoid a network round trip on every instruction. In
-  // particular, local Huihui/Tingting outrank a remote "Natural" voice.
-  if (voice.localService === true) score += 220;
-  if (/云扬|yunyang|云希|yunxi|康康|kangkang|zhiwei|志伟/i.test(name)) score -= 80;
-  if (voice.default) score += 1;
-  return score;
-}
-
 export class NavigatorVoice {
   /**
    * onCaption(text, { mode: 'speech'|'fallback', reason? }), onBusy(boolean),
-   * onAvailability({ supported, available, voiceName, language, local, rate }),
-   * optional onSpeechState({ state, reason?, voiceName? }).
+   * onAvailability({ supported, available, voiceName, voiceId, language, local,
+   *   rate, message, chineseCount, mandarinCount, preferredMissing }),
+   * optional onSpeechState({ state, reason?, voiceName?, purpose }),
+   * onVoicesChanged(list), onPreviewCaption(text, metadata).
    * speak() resolves at speech end/cancellation or immediately on caption-only
    * fallback: { status, spoken, started, captioned, fallback, error? }.
+   * preview(id?, { text?, rate? }) uses actual device speech even when navigation
+   * is muted. It has its own caption callback and never changes the preference.
    * A caller awaiting an intro should retain its own playback run token, then
    * depart immediately after completion; it must not add a fixed 10-second wait.
    */
-  constructor({ onCaption, onAvailability, onBusy, onSpeechState } = {}) {
-    this._callbacks = { onCaption, onAvailability, onBusy, onSpeechState };
+  constructor({ onCaption, onAvailability, onBusy, onSpeechState, onVoicesChanged, onPreviewCaption } = {}) {
+    this._callbacks = { onCaption, onAvailability, onBusy, onSpeechState, onVoicesChanged, onPreviewCaption };
     this._enabled = true;
     this._sequence = 0;
     this._active = null;
     this._voice = null;
+    this._voices = [];
+    this._recommendedVoice = null;
+    this._preferredVoiceId = '';
+    this._rate = DEFAULT_VOICE_RATE;
+    try {
+      const preferences = JSON.parse(globalThis.localStorage?.getItem(VOICE_PREFERENCE_KEY) || 'null');
+      if (preferences && typeof preferences === 'object') {
+        this._preferredVoiceId = typeof preferences.voiceId === 'string' ? preferences.voiceId : '';
+        if (typeof preferences.rate === 'number') this._rate = normalizeVoiceRate(preferences.rate);
+      }
+    } catch { /* Voice use does not depend on permission to store preferences. */ }
     this._readyPromise = null;
     this._readyResolve = null;
     this._readyTimer = null;
@@ -106,16 +105,29 @@ export class NavigatorVoice {
   get enabled() { return this._enabled; }
   get available() { return Boolean(this._supported && this._voice); }
   get voiceName() { return this._voice?.name || ''; }
-  get rate() { return SPEECH_RATE; }
+  get voiceId() { return voiceIdentity(this._voice); }
+  get preferredVoiceId() { return this._preferredVoiceId || 'auto'; }
+  get rate() { return this._rate; }
+  get busy() { return Boolean(this._active); }
 
   _emit(name, ...values) {
     try { this._callbacks[name]?.(...values); } catch { /* A UI callback cannot strand the speech promise. */ }
   }
 
   _info() {
+    const chineseCount = this._voices.length;
+    const mandarinCount = this._voices.filter(isMandarinVoice).length;
+    const preferredMissing = Boolean(this._preferredVoiceId && !this._voices.some(v => voiceIdentity(v) === this._preferredVoiceId));
+    let message;
+    if (!this._supported) message = '当前浏览器不支持语音播报；字幕仍可用。';
+    else if (!chineseCount) message = '当前设备未提供中文语音；字幕仍可用。';
+    else if (!this.available) message = '当前设备没有普通话声线，可选择其他中文声线。';
+    else if (preferredMissing) message = `已选音色暂不可用，当前使用${this.voiceName}。`;
+    else message = `当前使用${this.voiceName}。`;
     return { supported: this._supported, available: this.available,
-      voiceName: this.voiceName, language: this._voice?.lang || '',
-      local: this._voice?.localService === true, rate: SPEECH_RATE };
+      voiceName: this.voiceName, voiceId: this.voiceId, language: this._voice?.lang || '',
+      local: this._voice?.localService === true, rate: this.rate,
+      message, chineseCount, mandarinCount, preferredMissing };
   }
 
   _refresh() {
@@ -123,16 +135,57 @@ export class NavigatorVoice {
     if (this._supported) {
       try { voices = Array.from(this._synth.getVoices() || []); } catch { /* Device voices may not be ready. */ }
     }
-    this._voice = voices.map(voice => ({ voice, score: voiceScore(voice) }))
-      .filter(item => item.score >= 0).sort((a, b) => b.score - a.score)[0]?.voice || null;
+    this._voices = [...new Map(voices.filter(isChineseVoice).map(v => [voiceIdentity(v), v])).values()]
+      .sort((a, b) => Number(isMandarinVoice(b)) - Number(isMandarinVoice(a)) || voiceScore(b) - voiceScore(a) || String(a.name).localeCompare(String(b.name)));
+    this._recommendedVoice = this._voices.find(isMandarinVoice) || null;
+    this._voice = this._voices.find(v => voiceIdentity(v) === this._preferredVoiceId) || this._recommendedVoice;
     const info = this._info();
     const key = JSON.stringify(info);
     if (key !== this._availabilityKey) {
       this._availabilityKey = key;
       this._emit('onAvailability', info);
     }
+    const list = this.listVoices(), listKey = JSON.stringify(list);
+    if (listKey !== this._voicesKey) {
+      this._voicesKey = listKey;
+      this._emit('onVoicesChanged', list);
+    }
     if (this.available && this._readyResolve) this._resolveReady();
     return info;
+  }
+
+  listVoices() {
+    return this._voices.map(v => ({ id: voiceIdentity(v), name: v.name || '', lang: v.lang || '',
+      languageLabel: voiceLanguageLabel(v), local: v.localService === true,
+      genderHint: voiceGenderHint(v), recommended: v === this._recommendedVoice,
+      selected: v === this._voice }));
+  }
+
+  refreshVoices() { return this._refresh(); }
+
+  _savePreferences() {
+    try { globalThis.localStorage?.setItem(VOICE_PREFERENCE_KEY, JSON.stringify({ voiceId: this._preferredVoiceId, rate: this._rate })); }
+    catch { /* Ephemeral preferences still work in private/restricted browsers. */ }
+  }
+
+  selectVoice(id = 'auto') {
+    this._refresh();
+    const target = id === 'auto' ? '' : String(id);
+    if (target && !this._voices.some(v => voiceIdentity(v) === target)) return { ok: false, reason: 'unavailable' };
+    if (target !== this._preferredVoiceId) this.cancel();
+    this._preferredVoiceId = target;
+    this._savePreferences();
+    this._refresh();
+    return { ok: true, voiceId: this.voiceId };
+  }
+
+  setRate(rate) {
+    const next = normalizeVoiceRate(rate, this._rate);
+    if (next !== this._rate) this.cancel();
+    this._rate = next;
+    this._savePreferences();
+    this._refresh();
+    return this._rate;
   }
 
   _resolveReady() {
@@ -162,10 +215,11 @@ export class NavigatorVoice {
       if (record && !record.captioned) {
         record.captioned = true;
         record.fallback = true;
-        this._emit('onCaption', record.utterance.text, { mode: 'fallback', reason: 'disabled' });
+        this._emit(record.purpose === 'preview' ? 'onPreviewCaption' : 'onCaption', record.utterance.text,
+          { mode: 'fallback', reason: 'disabled', purpose: record.purpose });
       }
       this.cancel();
-      this._emit('onSpeechState', { state: 'caption-only', reason: 'disabled' });
+      this._emit('onSpeechState', { state: 'caption-only', reason: 'disabled', purpose: 'navigation' });
     }
     else this._refresh();
   }
@@ -183,36 +237,49 @@ export class NavigatorVoice {
       this._emit('onBusy', false);
     }
     this._emit('onSpeechState', { state: status === 'completed' ? 'completed' : status === 'cancelled' ? 'cancelled' : 'caption-only',
-      reason: status, voiceName: record.utterance.voice?.name || '' });
+      reason: status, voiceName: record.utterance.voice?.name || '', purpose: record.purpose });
     record.resolve({ status, spoken: status === 'completed' && record.started,
       started: record.started, captioned: record.captioned, fallback: record.fallback,
-      ...(error ? { error } : {}) });
+      purpose: record.purpose, ...(error ? { error } : {}) });
   }
 
   cancel() {
     this._sequence += 1;
     const active = this._active;
-    this._finish(active, 'cancelled');
     try {
       if (active || this._synth?.speaking || this._synth?.pending) this._synth?.cancel();
     } catch { /* Cancellation is best effort on unsupported engines. */ }
+    // Invalidate first, then cancel the engine before invoking UI callbacks.
+    // A callback may legitimately start the next utterance synchronously.
+    this._finish(active, 'cancelled');
   }
 
   speak(text, { interrupt = false } = {}) {
+    return this._speak(text, { interrupt, purpose: 'navigation' });
+  }
+
+  preview(id, { text = VOICE_PREVIEW_TEXT, rate = this.rate } = {}) {
+    return this._speak(text, { interrupt: true, purpose: 'preview', voiceId: id, rate });
+  }
+
+  _speak(text, { interrupt = false, purpose = 'navigation', voiceId, rate = this.rate } = {}) {
     const caption = String(text || '').trim();
+    const captionCallback = purpose === 'preview' ? 'onPreviewCaption' : 'onCaption';
     if (interrupt) this.cancel();
     const immediate = (status, showCaption = true, error) => {
       if (showCaption) {
-        this._emit('onCaption', caption, { mode: 'fallback', reason: status });
-        this._emit('onSpeechState', { state: 'caption-only', reason: status });
+        this._emit(captionCallback, caption, { mode: 'fallback', reason: status, purpose });
+        this._emit('onSpeechState', { state: 'caption-only', reason: status, purpose });
       }
       return Promise.resolve({ status, spoken: false, started: false,
-        captioned: showCaption, fallback: showCaption, ...(error ? { error } : {}) });
+        captioned: showCaption, fallback: showCaption, purpose, ...(error ? { error } : {}) });
     };
     if (!caption) return immediate('empty', false);
-    if (!this._enabled) return immediate('disabled');
+    if (!this._enabled && purpose === 'navigation') return immediate('disabled');
     this._refresh();
-    if (!this.available) return immediate('unavailable');
+    const selectedVoice = voiceId === 'auto' ? this._recommendedVoice
+      : voiceId !== undefined ? this._voices.find(v => voiceIdentity(v) === voiceId) : this._voice;
+    if (!this._supported || !selectedVoice) return immediate('unavailable');
     // Navigation announcements expire. Do not accumulate an engine queue when
     // stages change faster than the device can speak them.
     if (this._active) return immediate('busy', false);
@@ -221,13 +288,13 @@ export class NavigatorVoice {
     let utterance;
     try { utterance = new this._Utterance(caption); }
     catch (error) { return immediate('error', true, String(error)); }
-    utterance.voice = this._voice;
-    utterance.lang = this._voice.lang || 'zh-CN';
-    utterance.rate = SPEECH_RATE;
+    utterance.voice = selectedVoice;
+    utterance.lang = selectedVoice.lang || 'zh-CN';
+    utterance.rate = normalizeVoiceRate(rate, this.rate);
     utterance.pitch = 1;
     utterance.volume = 1;
     return new Promise(resolve => {
-      const record = { utterance, token, resolve, settled: false, timer: null, startTimer: null,
+      const record = { utterance, token, resolve, purpose, settled: false, timer: null, startTimer: null,
         started: false, captioned: false, fallback: false };
       this._active = record;
       const current = () => !record.settled && this._active === record && this._sequence === token;
@@ -235,24 +302,26 @@ export class NavigatorVoice {
         if (record.captioned) return;
         record.captioned = true;
         record.fallback = mode === 'fallback';
-        this._emit('onCaption', caption, { mode, ...(reason ? { reason } : {}) });
+        this._emit(captionCallback, caption, { mode, purpose, ...(reason ? { reason } : {}) });
       };
       const fallback = (status, error) => {
         if (!current()) return;
+        this._sequence += 1;
+        // Invalidate callbacks before cancel(), which can itself emit onerror.
+        // Stop the old audio before UI callbacks are allowed to start a new one.
+        try { this._synth.cancel(); } catch { /* Still settle the promise. */ }
         publishCaption('fallback', status);
         this._finish(record, status, error);
-        // Cancel after detaching callbacks: engines may deliver a late onstart
-        // even when cancel() has already returned. That event cannot overwrite
-        // a new caption or make a cancelled departure run again.
-        try { this._synth.cancel(); } catch { /* Already settled. */ }
       };
       utterance.onstart = () => {
         if (!current()) return;
         record.started = true;
         clearTimeout(record.startTimer);
         publishCaption('speech');
+        if (!current()) return;
         this._emit('onBusy', true);
-        this._emit('onSpeechState', { state: 'speaking', voiceName: utterance.voice?.name || '' });
+        if (!current()) return;
+        this._emit('onSpeechState', { state: 'speaking', voiceName: utterance.voice?.name || '', purpose });
       };
       utterance.onend = () => {
         if (!current()) return;
@@ -264,7 +333,8 @@ export class NavigatorVoice {
       // or as an explicit caption-only fallback after this deadline.
       record.startTimer = setTimeout(() => fallback('start-timeout'), START_DEADLINE_MS);
       record.timer = setTimeout(() => fallback('timeout'), Math.min(24000, Math.max(6000, caption.length * 240 + 3500)));
-      this._emit('onSpeechState', { state: 'waiting', voiceName: utterance.voice?.name || '' });
+      this._emit('onSpeechState', { state: 'waiting', voiceName: utterance.voice?.name || '', purpose });
+      if (!current()) return;
       try {
         if (this._synth.paused && typeof this._synth.resume === 'function') this._synth.resume();
         this._synth.speak(utterance);

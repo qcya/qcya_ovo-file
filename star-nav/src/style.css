@@ -3,3 +3,57 @@
 .atlas-button{width:54px;padding:9px 5px}.atlas-button span{font-size:10px;white-space:nowrap}.voice-caption:empty{display:none}#universeMapHost{position:absolute;inset:0;z-index:12}.map-open>.instruction,.map-open>.left-instruments,.map-open>.scene-caption,.map-open>.right-tools,.map-open>.route-strip,.map-open>.voice-caption,.map-open>.map-bottom,.map-open>.navigation-footer{visibility:hidden}
 
 .map-label-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;stroke:#a0c5d480;stroke-width:1;fill:none}.map-label-lines line{vector-effect:non-scaling-stroke}
+
+/* V1: the browser viewport is the game screen, in either orientation. */
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:block;min-height:100dvh}
+.navigation{width:100%;height:100dvh;max-width:none;max-height:none;box-shadow:none}
+.sheet{width:min(100%,560px);max-height:90dvh;padding-bottom:max(24px,env(safe-area-inset-bottom));font-size:16px}
+.close-button{width:38px;height:38px}
+.form-field input,.form-field select,.form-field textarea{font-size:16px}
+.destination-card b{font-size:15px}.destination-card small{font-size:12px}
+.category-row{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}.category-row button{flex-shrink:0;min-height:36px}
+.body-group-title{margin:14px 0 2px;color:#9cb3c8;font-size:12px;font-weight:500}
+.voice-info{font-size:14px}.voice-info small{font-size:12px}
+.voice-options{display:flex;flex-direction:column;gap:9px;margin:16px 0}
+.voice-option{display:flex;align-items:center;gap:12px;background:#101f31;border:1px solid #344b62;border-radius:11px;padding:12px}
+.voice-option.selected{border-color:#5cc9ab;background:#16332f}
+.voice-choice{background:none;flex:1;min-width:0;text-align:left;padding:0;display:flex;flex-direction:column;gap:6px}
+.voice-choice b{font-size:15px;line-height:1.4;overflow-wrap:anywhere}.voice-choice small{color:#a4bacd;font-size:12px;line-height:1.5}
+.voice-preview{padding:10px 13px;background:#244665;color:#cfe8ff;font-size:14px;border-radius:8px;min-width:58px;min-height:42px}
+.voice-option.selected .voice-preview{background:#29594e;color:#d6fff0}
+.voice-empty{padding:16px;background:#101f31;border:1px solid #344b62;border-radius:10px;line-height:1.7;font-size:14px;color:#c4d5e4}
+.voice-rate-row{display:flex;align-items:center;gap:14px;margin:18px 0;font-size:14px}.voice-rate-row input{flex:1;min-width:0;accent-color:#57d3ad}.voice-rate-row output{font-variant-numeric:tabular-nums;min-width:50px}
+.voice-preview-status{font-size:13px;color:#a8cbdc;min-height:22px;line-height:1.65}
+.voice-sample-text{padding:13px 15px;background:#0d1b2b;border-radius:9px;font-size:14px;line-height:1.7;color:#c6d7e5}
+.voice-gallery-link{display:block;text-align:center;font-size:14px;margin:18px 0 8px;padding:10px}
+.camera-reset{position:absolute;z-index:4;right:16px;top:350px;min-height:40px;padding:10px 12px;border:1px solid #52728a88;border-radius:9px;background:#122a40e8;font-size:12px;display:none}
+.camera-manual .camera-reset{display:block}.map-open>.camera-reset{display:none}
+.recording .camera-reset{display:none}
+@media(min-width:760px) and (orientation:landscape){
+ .instruction{left:20px;right:auto;top:20px;width:min(420px,43vw);min-height:99px}
+ .left-instruments{left:24px;top:140px}.scene-caption{left:106px;right:auto;top:148px;max-width:320px}
+ .right-tools{right:25px;top:43%;gap:12px}.map-button{width:47px;min-height:47px}.atlas-button{width:58px}
+ .route-strip{right:10px;top:24px;bottom:24px}
+ .navigation-footer{left:20px;bottom:20px;width:420px;min-height:118px;border:1px solid #66829b4d;border-radius:15px;padding:14px 17px}
+ .voice-caption{left:466px;right:90px;bottom:96px;max-width:780px;margin:0 auto;font-size:15px}
+ .map-bottom{left:466px;right:90px;bottom:28px}.coordinate{font-size:11px}.place-tag{font-size:13px}
+ .camera-reset{right:25px;top:calc(43% + 133px)}
+ .sheet{inset:50% 0 auto;transform:translateY(-50%);border:1px solid #3c5269;border-radius:20px;max-height:88dvh;padding:18px 25px 25px}
+ .sheet-handle{display:none}.sheet-head{margin-bottom:10px}
+}
+@media(min-width:640px) and (orientation:landscape) and (max-height:600px){
+ .instruction{left:10px;top:10px;right:auto;width:min(350px,43vw);padding:9px 10px;min-height:80px}
+ .instruction h1{font-size:22px;margin:2px 0 5px}.eyebrow{font-size:11px}#instructionSubtitle{font-size:12px}
+ .maneuver{width:34px}.maneuver svg{width:32px;height:42px}
+ .left-instruments{left:16px;top:105px}.speedometer{width:53px;height:53px}.speedometer strong{font-size:22px}.engine-pill{font-size:10px}
+ .scene-caption{left:83px;top:111px;right:auto;max-width:260px}#sceneName{font-size:13px}#altitude{font-size:11px}
+ .right-tools{right:17px;top:85px;gap:8px}.route-strip{right:7px;top:12px;bottom:14px}
+ .navigation-footer{left:10px;bottom:10px;width:min(350px,43vw);min-height:100px;padding:10px 12px;border:1px solid #66829b4d;border-radius:12px}
+ .journey-summary{gap:5px;margin-bottom:9px}.journey-summary strong{font-size:18px}.journey-summary>span{font-size:11px}.start-button{height:36px;font-size:14px}.footer-actions{gap:12px}
+ .voice-caption{left:calc(43vw + 24px);right:88px;bottom:68px;font-size:13px;line-height:1.5;padding:8px 10px;margin:0}
+ .map-bottom{left:calc(43vw + 24px);right:88px;bottom:14px;gap:8px}.coordinate{font-size:9px;padding:4px}.place-tag{font-size:11px;padding:6px}
+ .camera-reset{top:216px;right:17px;padding:8px;font-size:11px}
+ .sheet{max-height:96dvh;inset:50% 0 auto;transform:translateY(-50%);border:1px solid #3c5269;border-radius:16px;padding:16px 20px}.sheet-handle{display:none}
+}
+@media(max-width:380px){.footer-actions{gap:9px}.coordinate{font-size:9px}.voice-caption{left:12px;right:12px}.sheet{padding-left:16px;padding-right:16px}.category-row button{padding:6px 8px}}

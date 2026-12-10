@@ -1,0 +1,186 @@
+{
+  "version": "1.0",
+  "passed": true,
+  "camera": [
+    {
+      "yaw": 0,
+      "elevation": 0,
+      "orthonormal": true,
+      "panInverse": true
+    },
+    {
+      "yaw": 0,
+      "elevation": 1.5707963267948966,
+      "orthonormal": true,
+      "panInverse": true
+    },
+    {
+      "yaw": 1.3,
+      "elevation": 0.4,
+      "orthonormal": true,
+      "panInverse": true
+    },
+    {
+      "yaw": -2,
+      "elevation": -0.8,
+      "orthonormal": true,
+      "panInverse": true
+    },
+    {
+      "sameXYDifferentZ": {
+        "topY": -6.123233995736766e-15,
+        "edgeY": -100
+      },
+      "true3D": true
+    },
+    {
+      "rightDragRotates": true,
+      "leftDragPans": true
+    }
+  ],
+  "precision": [
+    {
+      "id": "earth",
+      "relativeError": 4.814140135422917e-7,
+      "oneMetrePixels": 0.000025258213383949624
+    },
+    {
+      "id": "moon",
+      "relativeError": 4.817056487027571e-7,
+      "oneMetrePixels": 0.00009262120266839702
+    },
+    {
+      "id": "jupiter",
+      "relativeError": 0.00002363400339111532,
+      "oneMetrePixels": 0.0000023017292960503255
+    },
+    {
+      "id": "saturn",
+      "relativeError": 0.000035412310268156943,
+      "oneMetrePixels": 0.0000015256971437338507
+    },
+    {
+      "id": "ceres",
+      "relativeError": 0.00001428030620453935,
+      "oneMetrePixels": 0.00034259676817782747
+    },
+    {
+      "id": "bennu",
+      "relativeError": 0.000002639016254524229,
+      "oneMetrePixels": 0.6568145931816503
+    }
+  ],
+  "volume": {
+    "milkyway": {
+      "count": 24000,
+      "normalizedHeightRMS": 0.026819523653142552,
+      "minZ": -0.45613333333333334,
+      "maxZ": 0.33873333333333333
+    },
+    "spiral0": {
+      "count": 7000,
+      "normalizedHeightRMS": 0.028702277142669413,
+      "minZ": -0.37593333333333334,
+      "maxZ": 0.5504333333333333
+    },
+    "spiral1": {
+      "count": 7000,
+      "normalizedHeightRMS": 0.027659310585470016,
+      "minZ": -0.34313333333333335,
+      "maxZ": 0.28363333333333335
+    },
+    "elliptical0": {
+      "count": 7000,
+      "normalizedHeightRMS": 0.10734883864639676,
+      "minZ": -0.5535,
+      "maxZ": 0.5468666666666666
+    },
+    "elliptical1": {
+      "count": 7000,
+      "normalizedHeightRMS": 0.10883005168245738,
+      "minZ": -0.5076666666666667,
+      "maxZ": 0.5929333333333333
+    },
+    "irregular0": {
+      "count": 7000,
+      "normalizedHeightRMS": 0.044727129782397505,
+      "minZ": -0.1985,
+      "maxZ": 0.20616666666666666
+    },
+    "irregular1": {
+      "count": 7000,
+      "normalizedHeightRMS": 0.04368750716783554,
+      "minZ": -0.1885,
+      "maxZ": 0.15436666666666668
+    }
+  },
+  "categories": {
+    "planet": 8,
+    "dwarf": 5,
+    "moon": 21,
+    "asteroid": 6,
+    "exoplanet": 0,
+    "fictional": 0,
+    "defaultVisible": [
+      "mercury",
+      "venus",
+      "earth",
+      "mars",
+      "jupiter",
+      "saturn",
+      "uranus",
+      "neptune"
+    ],
+    "hygiea": "asteroid"
+  },
+  "labels": {
+    "fontPixels": 12,
+    "overlapAllowed": true,
+    "anchorFixed": true,
+    "collisionRelocation": false
+  },
+  "catalog": {
+    "hygStars": 2488,
+    "galaxies": 109,
+    "navigationBodies": 60,
+    "chineseNameAliases": 281
+  },
+  "viewport": [
+    {
+      "width": 390,
+      "height": 844,
+      "opening": {
+        "left": 0,
+        "right": 390,
+        "top": 198,
+        "bottom": 589
+      },
+      "availableShortSide": 390,
+      "sunVisible": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "opening": {
+        "left": 300,
+        "right": 824,
+        "top": 35,
+        "bottom": 355
+      },
+      "availableShortSide": 320,
+      "sunVisible": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "opening": {
+        "left": 380,
+        "right": 1420,
+        "top": 35,
+        "bottom": 865
+      },
+      "availableShortSide": 830,
+      "sunVisible": true
+    }
+  ]
+}
