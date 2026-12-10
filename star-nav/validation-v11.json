@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "status": "saturn-material-refined-awaiting-final-live-review",
+  "status": "verified",
   "baselineCommit": "00f7facb4a75b9b4c4debec8e5d8913fb544b804",
   "catalog": {
     "bodies": 846,
@@ -37,7 +37,7 @@
     "saturnRingAxisErrorDegrees": 0
   },
   "browser": {
-    "status": "V1.1 navigation verified; refined Saturn awaits published browser review",
+    "status": "verified",
     "page": "https://qcya.github.io/qcya_ovo-file/star-nav/",
     "title": "星际地图 1.1 · 星海号",
     "browser": "Connected Microsoft Edge",
@@ -46,7 +46,7 @@
       1291,
       743
     ],
-    "verifiedAtUTC": "2026-12-10T18:50:01Z",
+    "verifiedAtUTC": "2026-12-10T19:06:23Z",
     "scenarios": [
       {
         "name": "Earth ground base",
@@ -108,6 +108,13 @@
         "name": "Chinese named system search",
         "query": "天苑四",
         "visible": "one star, one system, confirmed planet b; open navigation status"
+      },
+      {
+        "name": "Refined Saturn live map",
+        "sourceCommit": "1b4caeca1b28ead774da9f332db0e9074c0b135e",
+        "visible": "NASA VTAD model cloud texture, fine low-contrast bands, Cassini gap, smoother ring edges, correct foreground/background occlusion",
+        "screenshot": "review-v11/saturn.jpg",
+        "consoleErrorsObserved": []
       }
     ],
     "consoleErrorsObserved": [],
@@ -115,6 +122,20 @@
       "Right/middle drag conventions validated by 14 handler tests; not reported as a live human feel assessment",
       "Speech voice availability and lifecycle verified; acoustic quality not assessed",
       "Observed viewport only; no new mobile viewport claim"
+    ],
+    "finalBundle": "app-v07.92a4ca3e92b0.js",
+    "finalViewport": [
+      1291,
+      747
+    ],
+    "screenshots": [
+      "review-v11/earth-base.jpg",
+      "review-v11/moon-base.jpg",
+      "review-v11/moon-approach.jpg",
+      "review-v11/neptune-orbit.jpg",
+      "review-v11/jupiter.jpg",
+      "review-v11/saturn.jpg",
+      "review-v11/yaoyao.jpg"
     ]
   },
   "limitations": [
@@ -125,17 +146,18 @@
     "Voice requires actual Microsoft Yaoyao availability on the client"
   ],
   "ci": {
-    "codeCommit": "bd32f3942fb82f8b73db1bc2620b2d2edad6173f",
+    "codeCommit": "1b4caeca1b28ead774da9f332db0e9074c0b135e",
     "navigationCheck": {
-      "runId": 48619357833,
-      "conclusion": "success"
+      "runId": 48623711598,
+      "conclusion": "success",
+      "jobId": 149428596862
     },
     "existingHomepageCheck": {
-      "runId": 48619357984,
+      "runId": 48623711452,
       "conclusion": "success"
     },
     "pagesDeployment": {
-      "runId": 48619356287,
+      "runId": 48623707389,
       "conclusion": "success"
     }
   },

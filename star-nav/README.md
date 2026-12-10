@@ -92,6 +92,22 @@ python scripts/rebuild-catalog-v11.py
 
 后续接手请先读 [当前版本交接记录](./HANDOFF.md)，以仓库当前源码和 `build-info.json` 为准。
 
+## 本版网页实景
+
+以下为已发布页面在桌面 Edge 中的实际截图。
+
+### 月球基地
+
+![月球基地](./review-v11/moon-base.jpg)
+
+### 木星
+
+![木星云带与大红斑](./review-v11/jupiter.jpg)
+
+### 土星
+
+![土星云带与光环](./review-v11/saturn.jpg)
+
 ## 主要实现
 
 | 文件 | 职责 |

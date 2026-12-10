@@ -4,7 +4,7 @@
 
 继续开发先读取 GitHub `main`、`build-info.json`、`README.md` 和 `validation-v11.json`。当前真实内容优先于旧对话、V0.6 压缩包或尚未提交的版本描述。
 
-V1.1 从 V1.0 提交 `00f7facb4a75b9b4c4debec8e5d8913fb544b804` 接续；主功能提交 `bd32f3942fb82f8b73db1bc2620b2d2edad6173f`，后续视觉修正与验收继续保存在其后的提交。
+V1.1 从 V1.0 提交 `00f7facb4a75b9b4c4debec8e5d8913fb544b804` 接续；主功能提交 `bd32f3942fb82f8b73db1bc2620b2d2edad6173f`，土星材质修正提交 `1b4caeca1b28ead774da9f332db0e9074c0b135e`；后续验收与截图保存在其后的提交。
 
 ## 已落实的产品约定
 
